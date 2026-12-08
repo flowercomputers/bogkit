@@ -14,7 +14,7 @@
 
 use std::time::{Duration, Instant};
 
-use bog::schema::{Declare, Schema, Table};
+use bogkit::schema::{Declare, Schema, Table};
 
 #[derive(Schema)]
 struct Bench {
@@ -48,7 +48,7 @@ fn main() {
     let cache = if mode == "cold" { 16 << 20 } else { 256 << 20 };
     let keys = if mode == "hot" { 1000 } else { rows as u64 };
 
-    let dir = std::env::temp_dir().join(format!("bog-read-bench-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bogkit-read-bench-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let db = Bench::open(&dir)
         .options_with(|o| o.cache_size = cache)

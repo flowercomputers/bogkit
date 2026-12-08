@@ -79,7 +79,7 @@ impl Shared {
         }
         let me = self.me.upgrade().expect("a store is alive while used");
         match thread::Builder::new()
-            .name("bog-maintenance".into())
+            .name("bogkit-maintenance".into())
             .spawn(move || me.maintenance_loop())
         {
             Ok(handle) => *worker = Some(handle),

@@ -449,7 +449,7 @@ where
     /// LEFT JOIN, or `b?` first for an inner join.
     ///
     /// ```
-    /// use bog::schema::{Declare, MapView, Schema, Table};
+    /// use bogkit::schema::{Declare, MapView, Schema, Table};
     ///
     /// #[derive(Schema)]
     /// struct Shop {
@@ -481,7 +481,7 @@ where
     /// assert_eq!(db.read(|r| r.lines.get(&2))?, Some((None, 1)));
     /// db.write(|tx| tx.albums.upsert(9, "Green".into()))?;
     /// assert_eq!(db.read(|r| r.lines.get(&2))?, Some((Some("Green".into()), 1)));
-    /// # Ok::<(), bog::Error>(())
+    /// # Ok::<(), bogkit::Error>(())
     /// ```
     ///
     /// It stores one small index entry per left row with a foreign key,
@@ -535,7 +535,7 @@ where
     /// use [`left_with`](Self::left_with).
     ///
     /// ```
-    /// use bog::schema::{Declare, MapView, Schema, Table};
+    /// use bogkit::schema::{Declare, MapView, Schema, Table};
     ///
     /// #[derive(Schema)]
     /// struct Shop {
@@ -565,13 +565,13 @@ where
     ///     tx.albums.upsert(8, "Green".into())?;
     ///     tx.stock.upsert(7, 3)
     /// })?;
-    /// db.read(|r| -> bog::Result<()> {
+    /// db.read(|r| -> bogkit::Result<()> {
     ///     assert_eq!(r.shelf.get(&7)?, Some(("Blue".into(), 3)));
     ///     assert_eq!(r.shelf.get(&8)?, None);
     ///     assert_eq!(r.catalog.get(&8)?, Some(("Green".into(), None)));
     ///     Ok(())
     /// })?;
-    /// # Ok::<(), bog::Error>(())
+    /// # Ok::<(), bogkit::Error>(())
     /// ```
     pub fn with<B, O, F>(&self, other: &impl KeyedFeed<K, B>, f: F) -> Keyed<K, O>
     where

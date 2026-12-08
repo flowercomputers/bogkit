@@ -2,7 +2,7 @@
 //! turn into, so a schema whose rows fan out wide rebuilds within the
 //! same transaction limit as one whose rows do not.
 
-use bog::schema::{Declare, GroupView, MapView, Schema, Table};
+use bogkit::schema::{Declare, GroupView, MapView, Schema, Table};
 
 /// Entries each row becomes.
 const FAN_OUT: u32 = 200;
@@ -16,7 +16,7 @@ struct Wide {
     /// them a rebuild is taking its largest steps.
     narrow: Table<u32, u32>,
     #[view]
-    narrow_count: bog::schema::ValueView<i64>,
+    narrow_count: bogkit::schema::ValueView<i64>,
     rows: Table<u32, u32>,
     /// Bucket -> (row, value), `FAN_OUT` entries a row.
     #[view]
@@ -39,7 +39,7 @@ impl Declare for Wide {
     }
 }
 
-fn open(dir: &std::path::Path, version: u64) -> bog::Result<bog::Db<Wide>> {
+fn open(dir: &std::path::Path, version: u64) -> bogkit::Result<bogkit::Db<Wide>> {
     Wide::open(dir)
         .version(version)
         .options_with(|o| o.tx_memory_limit = LIMIT)
@@ -48,7 +48,7 @@ fn open(dir: &std::path::Path, version: u64) -> bog::Result<bog::Db<Wide>> {
 
 #[test]
 fn a_wide_fan_out_rebuilds_within_the_transaction_limit() {
-    let dir = std::env::temp_dir().join(format!("bog-rebuild-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bogkit-rebuild-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     {
         let db = open(&dir, 0).unwrap();
@@ -62,7 +62,7 @@ fn a_wide_fan_out_rebuilds_within_the_transaction_limit() {
         // every row at once would not fit: this is what a rebuild in
         // fixed chunks of rows would attempt
         let all = db.write(|tx| tx.rows.extend((0..ROWS).map(|k| (k, k * 5))));
-        assert!(matches!(all, Err(bog::Error::OutOfMemory(_))), "{all:?}");
+        assert!(matches!(all, Err(bogkit::Error::OutOfMemory(_))), "{all:?}");
     }
     // a new version: every view is rebuilt from the table
     let db = open(&dir, 1).unwrap();
@@ -84,7 +84,7 @@ mod removed {
     //! A table taken out of a schema is dropped at the next open, with
     //! the views over it, unless the open refuses to.
 
-    use bog::schema::{Declare, MapView, Schema, Table};
+    use bogkit::schema::{Declare, MapView, Schema, Table};
 
     #[derive(Schema)]
     pub struct Before {
@@ -93,7 +93,7 @@ mod removed {
         #[view]
         pub by_name: MapView<String, String>,
         #[view]
-        pub note_count: bog::schema::ValueView<i64>,
+        pub note_count: bogkit::schema::ValueView<i64>,
     }
 
     impl Declare for Before {
@@ -121,7 +121,7 @@ mod removed {
 #[test]
 fn a_table_removed_from_the_schema_is_dropped_at_open() {
     use removed::{After, Before};
-    let dir = std::env::temp_dir().join(format!("bog-removed-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bogkit-removed-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     {
         let db = Before::open(&dir).build().unwrap();
@@ -135,7 +135,7 @@ fn a_table_removed_from_the_schema_is_dropped_at_open() {
     }
     // refused, the store stays as it was
     let kept = After::open(&dir).keep_unregistered().build();
-    assert!(matches!(kept, Err(bog::Error::UnknownKeyspace(_))));
+    assert!(matches!(kept, Err(bogkit::Error::UnknownKeyspace(_))));
     {
         let db = Before::open(&dir).build().unwrap();
         assert_eq!(db.read(|r| r.note_count.get().unwrap()), Some(2));

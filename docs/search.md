@@ -45,10 +45,10 @@ that, with a function saying what to take from a row. There is one
 numbering however many indexes, and no index can disagree with it.
 
 ```rust
-use bog::schema::{
+use bogkit::schema::{
     collect, Column, Count, Declare, Docs, Id, RangeIndex, Schema, SetIndex, Table, TopBy,
 };
-use bog::Codec;
+use bogkit::Codec;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Codec)]
 struct Album {
@@ -105,7 +105,7 @@ let ids = db.write(|tx| {
     ])
 })?;
 
-db.read(|r| -> bog::Result<()> {
+db.read(|r| -> bogkit::Result<()> {
     // a filter is a bitmap; filters combine by set algebra
     let jazz = r.genre.get(&"jazz".to_string())?;
     let sixties = r.year.range(1960..1970)?;
@@ -144,7 +144,7 @@ db.read(|r| -> bog::Result<()> {
     );
     Ok(())
 })?;
-# Ok::<(), bog::Error>(())
+# Ok::<(), bogkit::Error>(())
 ```
 
 Numbers are internal. A rebuild gives them out afresh and a removed
@@ -258,8 +258,8 @@ Being in the doc space is the point: a word is one more filter, and a
 ranking can be taken within any other.
 
 ```rust
-use bog::schema::{top_scored, Bm25, Declare, DocSet, Docs, Id, Schema, SetIndex, Table, TextIndex};
-use bog::Codec;
+use bogkit::schema::{top_scored, Bm25, Declare, DocSet, Docs, Id, Schema, SetIndex, Table, TextIndex};
+use bogkit::Codec;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Codec)]
 struct Album {
@@ -305,7 +305,7 @@ let ids = db.write(|tx| {
     ])
 })?;
 
-db.read(|r| -> bog::Result<()> {
+db.read(|r| -> bogkit::Result<()> {
     let in_stock = r.in_stock.get(&true)?;
 
     // a word as a filter, beside any other
@@ -329,7 +329,7 @@ db.read(|r| -> bog::Result<()> {
     assert_eq!(best.len(), 1);
     Ok(())
 })?;
-# Ok::<(), bog::Error>(())
+# Ok::<(), bogkit::Error>(())
 ```
 
 | read | gives |
@@ -358,8 +358,8 @@ the set of their parents, [`down`](crate::LinkRead::down) the other
 way.
 
 ```rust
-use bog::schema::{Declare, Doc, Docs, Id, Link, Schema, SetIndex, Table};
-use bog::Codec;
+use bogkit::schema::{Declare, Doc, Docs, Id, Link, Schema, SetIndex, Table};
+use bogkit::Codec;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Codec)]
 struct Album {
@@ -426,7 +426,7 @@ let (a, b) = db.write(|tx| {
     Ok((a, b))
 })?;
 
-db.read(|r| -> bog::Result<()> {
+db.read(|r| -> bogkit::Result<()> {
     // both conditions of one track: only album A has an Am track at 120
     let tracks = r.key.get(&"Am".to_string())?.and(&r.bpm.get(&120)?);
     let albums = r.on.up(&tracks)?;
@@ -435,7 +435,7 @@ db.read(|r| -> bog::Result<()> {
     assert!(!albums.contains(r.album_docs.doc(&b)?.unwrap()));
     Ok(())
 })?;
-# Ok::<(), bog::Error>(())
+# Ok::<(), bogkit::Error>(())
 ```
 
 Indexing the tracks' fields on the album instead would lose that: each

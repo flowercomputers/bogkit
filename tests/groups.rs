@@ -4,7 +4,7 @@
 
 use std::cmp::Reverse;
 
-use bog::schema::{Declare, Events, GroupView, MapView, Schema, Table};
+use bogkit::schema::{Declare, Events, GroupView, MapView, Schema, Table};
 
 #[derive(Schema)]
 struct Library {
@@ -52,7 +52,7 @@ impl Declare for Library {
     }
 }
 
-fn play(db: &bog::Db<Library>, plays: &[(u8, u32)]) {
+fn play(db: &bogkit::Db<Library>, plays: &[(u8, u32)]) {
     db.write(|tx| {
         for p in plays {
             tx.plays.push(*p)?;

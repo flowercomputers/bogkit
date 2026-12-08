@@ -170,7 +170,7 @@ reads back best first with `values_rev`.
 How many under each key, how many in all, how many different.
 
 ```rust
-use bog::schema::{Declare, Events, GroupView, MapView, Schema, ValueView};
+use bogkit::schema::{Declare, Events, GroupView, MapView, Schema, ValueView};
 
 #[derive(Schema)]
 struct Plays {
@@ -204,7 +204,7 @@ db.write(|tx| {
     }
     Ok(())
 })?;
-db.read(|r| -> bog::Result<()> {
+db.read(|r| -> bogkit::Result<()> {
     assert_eq!(r.per_track.get(&10)?, Some(3));
     assert_eq!(r.total.get()?, Some(4));
     assert_eq!(r.listeners_per_track.get(&10)?, Some(2));
@@ -212,7 +212,7 @@ db.read(|r| -> bog::Result<()> {
     assert_eq!(r.by_listener.count(&1)?, 2);
     Ok(())
 })?;
-# Ok::<(), bog::Error>(())
+# Ok::<(), bogkit::Error>(())
 ```
 
 A key with no rows has no count: `get` gives `None`, not `Some(0)`.
@@ -225,7 +225,7 @@ there is no such row; return `Some` anyway for a left join, or give up
 with `?` for an inner one.
 
 ```rust
-use bog::schema::{Declare, MapView, Schema, Table};
+use bogkit::schema::{Declare, MapView, Schema, Table};
 
 #[derive(Schema)]
 struct Shop {
@@ -271,7 +271,7 @@ db.write(|tx| {
     tx.orders.upsert(1, (1, 7, 2))?;
     tx.orders.upsert(2, (1, 9, 1)) // no such album
 })?;
-db.read(|r| -> bog::Result<()> {
+db.read(|r| -> bogkit::Result<()> {
     assert_eq!(r.lines.get(&1)?, Some((Some("Blue".into()), 2)));
     assert_eq!(r.lines.get(&2)?, Some((None, 1)));
     assert_eq!(r.sold.get(&1)?, Some(("ada".into(), "Blue".into())));
@@ -280,12 +280,12 @@ db.read(|r| -> bog::Result<()> {
 })?;
 // the album arrives later, and both views follow
 db.write(|tx| tx.albums.upsert(9, "Green".into()))?;
-db.read(|r| -> bog::Result<()> {
+db.read(|r| -> bogkit::Result<()> {
     assert_eq!(r.lines.get(&2)?, Some((Some("Green".into()), 1)));
     assert_eq!(r.sold.get(&2)?, Some(("ada".into(), "Green".into())));
     Ok(())
 })?;
-# Ok::<(), bog::Error>(())
+# Ok::<(), bogkit::Error>(())
 ```
 
 `fk` may return an `Option` of the key, for a reference that may be
@@ -310,7 +310,7 @@ orders through `f` and sorts them.
 Three shapes, by where the ranking lives.
 
 ```rust
-use bog::schema::{Declare, GroupView, MapView, OrderedView, Schema, Table};
+use bogkit::schema::{Declare, GroupView, MapView, OrderedView, Schema, Table};
 
 #[derive(Schema)]
 struct Charts {
@@ -348,18 +348,18 @@ db.write(|tx| {
     }
     Ok(())
 })?;
-db.read(|r| -> bog::Result<()> {
+db.read(|r| -> bogkit::Result<()> {
     // over everything: an ordered view, read from the top
     assert_eq!(r.by_plays.top(2)?, [(4, 90), (2, 70)]);
     // per key: the values sort by plays, so read them backwards
     let house = "house".to_string();
-    let top: Vec<_> = r.top_of_genre.members_rev(&house).collect::<bog::Result<_>>()?;
+    let top: Vec<_> = r.top_of_genre.members_rev(&house).collect::<bogkit::Result<_>>()?;
     assert_eq!(top, [(90, 4), (70, 2), (50, 1)]);
     // ranked by something else: the list arrives in rank order
     assert_eq!(r.odd_ranking.get(&house)?, Some(vec![(90, 4), (10, 3)]));
     Ok(())
 })?;
-# Ok::<(), bog::Error>(())
+# Ok::<(), bogkit::Error>(())
 ```
 
 `top_k` keeps `k` rows per key and reads only those when one changes.
@@ -369,7 +369,7 @@ from the scored rows and read `top(&key, n)`: that keeps nothing extra.
 ## Has, and has not
 
 ```rust
-use bog::schema::{Declare, MapView, Schema, Set, Table};
+use bogkit::schema::{Declare, MapView, Schema, Set, Table};
 
 #[derive(Schema)]
 struct Catalogue {
@@ -394,12 +394,12 @@ db.write(|tx| {
     tx.tracks.upsert(2, "two".into())?;
     tx.hidden.insert(2).map(drop)
 })?;
-db.read(|r| -> bog::Result<()> {
+db.read(|r| -> bogkit::Result<()> {
     assert!(r.visible.contains(&1)? && !r.visible.contains(&2)?);
     assert_eq!(r.withheld.len()?, 1);
     Ok(())
 })?;
-# Ok::<(), bog::Error>(())
+# Ok::<(), bogkit::Error>(())
 ```
 
 ## A second key to read by
@@ -409,7 +409,7 @@ it and a range reads one prefix. `unique_key` is the same for a value
 that must not repeat, and refuses the write that would repeat it.
 
 ```rust
-use bog::schema::{Declare, MapView, Schema, Table};
+use bogkit::schema::{Declare, MapView, Schema, Table};
 
 #[derive(Schema)]
 struct People {
@@ -438,7 +438,7 @@ db.write(|tx| {
     tx.people.upsert(2, ("bob@x".into(), "Leeds".into()))?;
     tx.people.upsert(3, ("cat@x".into(), "York".into()))
 })?;
-db.read(|r| -> bog::Result<()> {
+db.read(|r| -> bogkit::Result<()> {
     let leeds = "Leeds".to_string();
     let in_leeds = r.by_city.range((leeds.clone(), 0)..=(leeds, u32::MAX)).count();
     assert_eq!(in_leeds, 2);
@@ -448,7 +448,7 @@ db.read(|r| -> bog::Result<()> {
 // a second person with ann's address is refused
 let taken = db.write(|tx| tx.people.upsert(4, ("ann@x".into(), "Hull".into())));
 assert!(taken.is_err());
-# Ok::<(), bog::Error>(())
+# Ok::<(), bogkit::Error>(())
 ```
 
 ## Things that fall due
@@ -458,7 +458,7 @@ Keep what is waiting in a view ordered by when it is due, and have a
 loop outside take what has come due and write the consequence.
 
 ```rust
-use bog::schema::{Declare, MapView, Schema, Table};
+use bogkit::schema::{Declare, MapView, Schema, Table};
 
 #[derive(Schema)]
 struct Holds {
@@ -475,13 +475,13 @@ impl Declare for Holds {
 }
 
 /// Lift every hold that has lapsed by `now`. Call it on a timer.
-fn lapse(db: &bog::Db<Holds>, now: u64) -> bog::Result<usize> {
+fn lapse(db: &bogkit::Db<Holds>, now: u64) -> bogkit::Result<usize> {
     db.write(|tx| {
         let lapsed: Vec<u32> = tx
             .due
             .range(..=(now, u32::MAX))
             .map(|row| row.map(|((_, release), ())| release))
-            .collect::<bog::Result<_>>()?;
+            .collect::<bogkit::Result<_>>()?;
         for release in &lapsed {
             tx.holds.remove(release)?;
         }
@@ -497,7 +497,7 @@ db.write(|tx| {
 assert_eq!(lapse(&db, 150)?, 1);
 assert_eq!(lapse(&db, 150)?, 0);
 assert!(db.read(|r| r.holds.contains(&2))?);
-# Ok::<(), bog::Error>(())
+# Ok::<(), bogkit::Error>(())
 ```
 
 The read and the removal are one transaction, so a hold is lifted

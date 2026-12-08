@@ -11,7 +11,7 @@
 //! contain spaces but never tabs).
 //!
 //! ```text
-//! bog manifest
+//! bogkit manifest
 //! format	2
 //! policy	write=always	fsync=every:1000000000ns
 //! next-file	3
@@ -46,7 +46,7 @@ pub(crate) const FORMAT: u32 = 2;
 
 pub(crate) const MANIFEST: &str = "MANIFEST";
 pub(crate) const MANIFEST_TMP: &str = "MANIFEST.tmp";
-const HEADER: &str = "bog manifest";
+const HEADER: &str = "bogkit manifest";
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Manifest {
@@ -207,7 +207,7 @@ impl Manifest {
     pub fn format_of(text: &str) -> Result<u32, String> {
         let mut lines = text.lines().filter(|l| !l.is_empty());
         match lines.next() {
-            Some("bog manifest v1") => return Ok(1),
+            Some("bogkit manifest v1") => return Ok(1),
             Some(HEADER) => {}
             Some(other) => return Err(format!("unknown manifest header {other:?}")),
             None => return Err("empty manifest".into()),
@@ -471,15 +471,15 @@ mod tests {
 
     #[test]
     fn rejects_bad_manifests() {
-        let ok = "bog manifest\nformat\t2\npolicy\twrite=always\tfsync=never\nnext-file\t3\n";
+        let ok = "bogkit manifest\nformat\t2\npolicy\twrite=always\tfsync=never\nnext-file\t3\n";
         assert!(Manifest::parse(ok).is_ok());
-        assert!(Manifest::parse("bog manifest v2\n").is_err());
+        assert!(Manifest::parse("bogkit manifest v2\n").is_err());
         assert_eq!(
-            Manifest::format_of("bog manifest v1\nnext-file\t3\n"),
+            Manifest::format_of("bogkit manifest v1\nnext-file\t3\n"),
             Ok(1)
         );
-        assert_eq!(Manifest::format_of("bog manifest\nformat\t9\n"), Ok(9));
-        assert!(Manifest::parse("bog manifest\nformat\t9\n").is_err());
+        assert_eq!(Manifest::format_of("bogkit manifest\nformat\t9\n"), Ok(9));
+        assert!(Manifest::parse("bogkit manifest\nformat\t9\n").is_err());
         assert!(Manifest::parse(&format!("{ok}wal\t1\tactive\nwal\t2\tactive\n")).is_err());
         assert!(Manifest::parse(&format!("{ok}wal\t2\tsealed\t0\nwal\t1\tactive\n")).is_err());
         assert!(Manifest::parse(&format!("{ok}wal\t3\tactive\n")).is_err());

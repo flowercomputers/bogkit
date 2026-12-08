@@ -2,7 +2,7 @@
 //! trip through both codecs, truncated input is an error, and a derived
 //! type works as a key and a value of a stored keyspace.
 
-use bog::{
+use bogkit::{
     DurabilityPolicy, Mergeless, StoreBuilder,
     raw::KeyspaceId,
     schema::Codec as DeriveCodec,
@@ -36,11 +36,11 @@ struct Wrap<T> {
 
 /// The library under an alias, as a renamed dependency would see it.
 mod renamed {
-    pub use bog as thefold;
+    pub use bogkit as thefold;
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, DeriveCodec)]
-#[bog(crate = "crate::renamed::thefold")]
+#[bogkit(crate = "crate::renamed::thefold")]
 struct Aliased {
     id: u64,
 }
@@ -271,7 +271,7 @@ fn a_layout_is_the_bytes_and_not_the_names() {
     assert_eq!(order, LayoutHash::of::<Wrapped>());
     assert_eq!(order, LayoutHash::of::<(Box<str>, (i64, Unit))>());
     assert_eq!(
-        LayoutHash::of::<bog::schema::Id<Order>>(),
+        LayoutHash::of::<bogkit::schema::Id<Order>>(),
         LayoutHash::of::<u64>()
     );
     // what a field is, and where, does
@@ -323,7 +323,7 @@ fn a_layout_is_fixed_across_builds() {
 
 /// A schema's sources are held to their layouts across opens.
 mod reopen {
-    use bog::{
+    use bogkit::{
         Error,
         schema::{Codec, Declare, Schema, Table},
     };
@@ -375,7 +375,7 @@ mod reopen {
 
     #[test]
     fn a_renamed_type_opens_and_a_reshaped_one_is_refused() {
-        let dir = std::env::temp_dir().join(format!("bog-reopen-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bogkit-reopen-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         {
             let db = Before::open(&dir).build().unwrap();

@@ -6,7 +6,7 @@
 
 use std::{collections::BTreeMap, path::PathBuf};
 
-use bog::{
+use bogkit::{
     Error,
     schema::{Declare, GroupView, MapView, Schema, Table},
 };
@@ -150,13 +150,13 @@ impl Rng {
 }
 
 fn dir(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("bog-with-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bogkit-with-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     dir
 }
 
 /// One random write, applied to the tx and the model alike.
-fn write_one(rng: &mut Rng, tx: &ShopWrite<'_>, m: &mut Model) -> bog::Result<()> {
+fn write_one(rng: &mut Rng, tx: &ShopWrite<'_>, m: &mut Model) -> bogkit::Result<()> {
     let key = rng.below(4) as u32;
     let remove = rng.below(4) == 0;
     // small values, so outputs collide
@@ -258,7 +258,7 @@ fn same_key_joins_match_a_naive_recomputation() {
 /// `Shop`'s tables, with consumers of `with` that `Shop` lacks: opening
 /// it over a store `Shop` wrote backfills them from the rows there.
 mod grown {
-    use bog::schema::{Declare, GroupView, MapView, Schema, Table};
+    use bogkit::schema::{Declare, GroupView, MapView, Schema, Table};
 
     /// What an order's quantity and its album's price make: descending
     /// in the quantity, and 2 and 3 collide.
@@ -590,7 +590,7 @@ macro_rules! check_grown {
     }};
 }
 
-fn open_grown(dir: &std::path::Path, version: u64) -> bog::Result<bog::Db<Grown>> {
+fn open_grown(dir: &std::path::Path, version: u64) -> bogkit::Result<bogkit::Db<Grown>> {
     Grown::open(dir)
         .version(version)
         // commits partway through a rebuild, too

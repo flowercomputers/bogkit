@@ -295,7 +295,7 @@ where
     /// two calls with the same arguments must agree.
     ///
     /// ```
-    /// use bog::schema::{Declare, MapView, Schema, Table};
+    /// use bogkit::schema::{Declare, MapView, Schema, Table};
     ///
     /// #[derive(Schema)]
     /// struct Shop {
@@ -329,7 +329,7 @@ where
     /// assert_eq!(db.read(|r| r.cheapest.get(&7))?, Some(20));
     /// db.write(|tx| tx.albums.upsert(7, 5))?;
     /// assert_eq!(db.read(|r| r.cheapest.get(&7))?, Some(10));
-    /// # Ok::<(), bog::Error>(())
+    /// # Ok::<(), bogkit::Error>(())
     /// ```
     pub fn with<B: Data, O: Data, F>(&self, other: &impl KeyedFeed<K, B>, f: F) -> Grouped<K, O>
     where

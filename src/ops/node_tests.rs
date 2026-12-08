@@ -188,7 +188,7 @@ mod rebuild {
     }
 
     fn tmpdir(name: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("bog-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bogkit-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         dir
     }

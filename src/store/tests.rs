@@ -13,7 +13,7 @@ fn mem() -> Store {
 
 /// A fresh, empty directory unique to this test.
 fn tmpdir(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("bog-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bogkit-{name}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     dir
 }
@@ -2457,7 +2457,7 @@ fn a_store_in_another_format_is_refused_whichever_file_says_so() {
 
     let manifest = dir.join("MANIFEST");
     let text = std::fs::read_to_string(&manifest).unwrap();
-    assert!(text.starts_with(&format!("bog manifest\nformat\t{FORMAT}\n")));
+    assert!(text.starts_with(&format!("bogkit manifest\nformat\t{FORMAT}\n")));
     std::fs::write(
         &manifest,
         text.replace(
@@ -2484,7 +2484,7 @@ fn a_store_in_another_format_is_refused_whichever_file_says_so() {
     assert!(checked >= 2, "a table and a segment were checked");
 
     // a manifest from before the format was recorded
-    std::fs::write(&manifest, "bog manifest v1\nnext-file\t3\n").unwrap();
+    std::fs::write(&manifest, "bogkit manifest v1\nnext-file\t3\n").unwrap();
     match open(&dir, DurabilityPolicy::RELAXED) {
         Err(Error::Format { found: 1, .. }) => {}
         other => panic!("expected a format error, got {:?}", other.err()),

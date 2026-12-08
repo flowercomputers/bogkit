@@ -6,7 +6,7 @@
 
 use std::{collections::BTreeMap, path::PathBuf};
 
-use bog::{
+use bogkit::{
     Error,
     schema::{
         Cell, Change, Codec, Declare, Events, GroupView, Id, MapView, Multiset, OrderedView,
@@ -134,7 +134,7 @@ fn album(title: &str, price_cents: i64) -> Album {
 }
 
 fn dir(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("bog-shop-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bogkit-shop-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     dir
 }
@@ -609,8 +609,8 @@ fn a_group_view_scans_a_range_of_keys() {
         Ok(())
     })
     .unwrap();
-    let rows = |it: &mut dyn Iterator<Item = bog::Result<(u8, i64, i64)>>| {
-        it.collect::<bog::Result<Vec<_>>>().unwrap()
+    let rows = |it: &mut dyn Iterator<Item = bogkit::Result<(u8, i64, i64)>>| {
+        it.collect::<bogkit::Result<Vec<_>>>().unwrap()
     };
     db.read(|r| {
         // every group in the range, keys then values ascending, with
@@ -639,7 +639,10 @@ fn a_group_view_scans_a_range_of_keys() {
     // inside a transaction, the range sees the transaction's own writes
     db.write(|tx| {
         tx.readings.push((4, 8))?;
-        let seen = tx.by_sensor.range(3..=4).collect::<bog::Result<Vec<_>>>()?;
+        let seen = tx
+            .by_sensor
+            .range(3..=4)
+            .collect::<bogkit::Result<Vec<_>>>()?;
         assert_eq!(seen, vec![(3, 4, 1), (4, 8, 1)]);
         Ok(())
     })

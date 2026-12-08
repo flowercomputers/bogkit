@@ -306,7 +306,7 @@ pub trait Codec: Sized + ResidentSize + Layout {
 /// guarantees need not be checked again. Today that is one thing: a
 /// string's bytes are UTF-8.
 ///
-/// bog trusts the entries of its own tables, which it wrote, whose
+/// bogkit trusts the entries of its own tables, which it wrote, whose
 /// keyspaces it has matched to their types by [`Layout`], and whose
 /// blocks it has checksummed. Everything else is [checked](Self::CHECKED).
 #[derive(Clone, Copy, Debug)]
@@ -1218,7 +1218,7 @@ mod trust_tests {
     type Deep = Option<Vec<(u32, String, [String; 2])>>;
 
     #[test]
-    fn what_bog_wrote_decodes_the_same_without_the_check() {
+    fn what_bogkit_wrote_decodes_the_same_without_the_check() {
         let deep: Deep = Some(vec![
             (7, "naïve".into(), ["a".into(), String::new()]),
             (9, "x".repeat(300), ["日本".into(), "b".into()]),

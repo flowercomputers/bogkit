@@ -1,15 +1,15 @@
 [package]
-name = "bog"
+name = "bogkit"
 version = "0.1.0"
 edition = "2024"
 
 [features]
 default = ["derive"]
-derive = ["dep:bog-derive"]
+derive = ["dep:bogkit-derive"]
 
 [dependencies]
 arc-swap = "1"
-bog-derive = { path = "derive", optional = true }
+bogkit-derive = { path = "derive", optional = true }
 lz4_flex = { version = "0.14.2", default-features = false, features = ["std", "safe-encode", "safe-decode"] }
 memmap2 = "0.9"
 papaya = "0"

@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use bog::{
+use bogkit::{
     Error,
     schema::{Change, Declare, Events, MapView, Rejected, Schema, Table, ValueView},
 };
@@ -38,7 +38,7 @@ impl Declare for Bank {
     }
 }
 
-fn balances(db: &bog::Db<Bank>) -> BTreeMap<u64, i64> {
+fn balances(db: &bogkit::Db<Bank>) -> BTreeMap<u64, i64> {
     db.read(|r| r.balances.iter().map(|r| r.unwrap()).collect())
 }
 

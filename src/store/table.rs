@@ -63,7 +63,7 @@
 //!
 //! A read through a mapping cannot report an I/O error: a failing disk
 //! ends the process with a fault instead. And the files must not be
-//! changed underneath an open store, which nothing in bog does.
+//! changed underneath an open store, which nothing in bogkit does.
 //!
 //! Each [`FILTER_BLOCKS`] blocks of a keyspace are followed by a
 //! [filter](crate::store::filter) of the keys in them, and of the groups
@@ -1808,7 +1808,7 @@ mod tests {
     use super::*;
 
     fn tmp(name: &str) -> PathBuf {
-        let path = std::env::temp_dir().join(format!("bog-table-{name}-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("bogkit-table-{name}-{}", std::process::id()));
         let _ = std::fs::remove_file(&path);
         path
     }

@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use bog::schema::{
+use bogkit::schema::{
     AndAll, Bitmap, Bm25, Codec, Declare, Doc, DocSet, Docs, DocsRead, Id, RangeIndex, Schema,
     SetIndexRead, Simple, Table, TextIndex, TextRead, Tokenizer, top_scored,
 };
@@ -249,7 +249,7 @@ fn check(
 
 #[test]
 fn text_index_agrees_with_brute_force() {
-    let dir = std::env::temp_dir().join(format!("bog-text-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bogkit-text-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut rng = Rng(11);
     let mut model = Model::new();

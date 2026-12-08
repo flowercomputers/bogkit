@@ -5,7 +5,7 @@
 
 use std::{collections::BTreeMap, path::PathBuf};
 
-use bog::{
+use bogkit::{
     Error,
     schema::{Codec, Declare, MapView, Schema, Table},
 };
@@ -158,13 +158,13 @@ impl Rng {
 }
 
 fn dir(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("bog-lookup-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bogkit-lookup-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     dir
 }
 
 /// One random write, applied to the tx and the model alike.
-fn write_one(rng: &mut Rng, tx: &ShopWrite<'_>, m: &mut Model) -> bog::Result<()> {
+fn write_one(rng: &mut Rng, tx: &ShopWrite<'_>, m: &mut Model) -> bogkit::Result<()> {
     let regions = ["emea", "apac", "amer"];
     let key = rng.below(4) as u32;
     let remove = rng.below(4) == 0;

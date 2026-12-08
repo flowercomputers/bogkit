@@ -3,7 +3,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use bog::{
+use bogkit::{
     schema::{Cell, ChangeSet, Declare, Events, MapView, Schema},
     tick::Ticker,
 };

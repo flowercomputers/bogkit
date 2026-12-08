@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use bog::schema::{
+use bogkit::schema::{
     Bitmap, Codec, Column, Container, Declare, Doc, Docs, Id, Link, RangeIndex, Schema, SetIndex,
     Table,
 };
@@ -89,7 +89,7 @@ impl Declare for Catalog {
     }
 }
 
-type Db = bog::schema::Db<Catalog>;
+type Db = bogkit::schema::Db<Catalog>;
 
 /// A small deterministic generator.
 struct Rng(u64);
@@ -335,7 +335,7 @@ fn check(db: &Db) {
 
 #[test]
 fn indexes_follow_the_tables() {
-    let dir = std::env::temp_dir().join(format!("bog-docs-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bogkit-docs-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let mut rng = Rng(7);
     let mut live: Vec<Id<Album>> = Vec::new();
@@ -472,7 +472,7 @@ impl Declare for Pile {
     }
 }
 
-type PileDb = bog::schema::Db<Pile>;
+type PileDb = bogkit::schema::Db<Pile>;
 
 /// Each live doc's key, indexed by doc number, after checking the
 /// numbering is a bijection onto the model's keys.
@@ -959,7 +959,7 @@ impl Declare for Family {
 }
 
 /// `up`, `down` and both sides' lists agree with the model.
-fn check_family(db: &bog::schema::Db<Family>, kids: &BTreeMap<u32, u32>, folks: &BTreeSet<u32>) {
+fn check_family(db: &bogkit::schema::Db<Family>, kids: &BTreeMap<u32, u32>, folks: &BTreeSet<u32>) {
     db.read(|r| {
         assert_eq!(r.kid_docs.len().unwrap(), kids.len() as u64);
         assert_eq!(r.folk_docs.len().unwrap(), folks.len() as u64);

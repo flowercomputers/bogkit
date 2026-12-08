@@ -1,4 +1,4 @@
-Notes for running bog under an application: what a write costs, when
+Notes for running bogkit under an application: what a write costs, when
 state is rebuilt, where memory goes, and what to watch.
 
 # One writer, any number of readers
@@ -39,7 +39,7 @@ graph compares old with new and passes nothing on. No view changes and
 no subscriber hears of it.
 
 ```rust
-use bog::schema::{Declare, MapView, Schema, Table};
+use bogkit::schema::{Declare, MapView, Schema, Table};
 
 #[derive(Schema)]
 struct Names {
@@ -59,7 +59,7 @@ db.write(|tx| tx.people.upsert(1, "ann".into()))?;
 let changes = db.read(|r| r.lengths.subscribe());
 db.write(|tx| tx.people.upsert(1, "ann".into()))?;
 assert!(changes.try_recv().unwrap().is_none());
-# Ok::<(), bog::Error>(())
+# Ok::<(), bogkit::Error>(())
 ```
 
 The row is still written to the log. A sync that rewrites a large
@@ -195,7 +195,7 @@ does not find `"blue"`. For a search bar, complete the last word the
 user is typing and search for the completions.
 
 ```rust
-use bog::schema::{Declare, Schema, SearchView, Table};
+use bogkit::schema::{Declare, Schema, SearchView, Table};
 
 #[derive(Schema)]
 struct Library {
@@ -215,7 +215,7 @@ db.write(|tx| {
     tx.titles.upsert(1, "Kind of Blue".into())?;
     tx.titles.upsert(2, "Blue Train".into())
 })?;
-db.read(|r| -> bog::Result<()> {
+db.read(|r| -> bogkit::Result<()> {
     assert_eq!(r.search.matching_all("blue train")?, [2]);
     assert_eq!(r.search.search("blue", 10)?.len(), 2);
     assert!(r.search.search("blu", 10)?.is_empty());
@@ -225,5 +225,5 @@ db.read(|r| -> bog::Result<()> {
     assert_eq!(r.search.matching_all(&words[0].0)?, [2]);
     Ok(())
 })?;
-# Ok::<(), bog::Error>(())
+# Ok::<(), bogkit::Error>(())
 ```

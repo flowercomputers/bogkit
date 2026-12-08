@@ -429,7 +429,7 @@ impl<'a, K: Data, V: Data> Read<'a, K, V> {
     /// [`get`](Self::get) without a copy of the value to oneself: the
     /// value behind an `Arc` that other readers may hold as well. Where
     /// the value is stored as it is shown (a table, or a view that keeps
-    /// whole rows) bog decodes it once and hands the same one to every
+    /// whole rows) bogkit decodes it once and hands the same one to every
     /// reader while it goes on being read, within the store's
     /// [`row_cache_size`](crate::StoreOptions::row_cache_size). For a
     /// wide value that is read often and only looked at, that is most of
