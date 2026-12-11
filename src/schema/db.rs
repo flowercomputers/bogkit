@@ -5,9 +5,9 @@ use std::{path::Path, rc::Rc, sync::Arc};
 use super::{At, CommitFeed, Declare, Schema, TxCell};
 use crate::{
     database::Db as RawDb,
-    dataflow::Build,
     error::Result,
-    store::{DurabilityPolicy, Snapshot, Store, StoreBuilder, StoreOptions},
+    store::{DurabilityPolicy, MemoryStats, ReadStats, Snapshot, StoreBuilder, StoreOptions},
+    stream::Build,
 };
 
 /// Configure and open a database of schema `S`.
@@ -33,12 +33,6 @@ impl<S: Declare> DbBuilder<S> {
     /// A memory-only database: nothing survives drop.
     pub fn memory() -> Self {
         Self::new(StoreBuilder::new(DurabilityPolicy::NONE))
-    }
-
-    /// A database over a store configured by hand. Its keyspaces are
-    /// the schema's; declare none.
-    pub fn with(store: StoreBuilder) -> Self {
-        Self::new(store)
     }
 
     fn new(store: StoreBuilder) -> Self {
@@ -69,16 +63,17 @@ impl<S: Declare> DbBuilder<S> {
     }
 
     /// Record the schema's layouts over those the store was written
-    /// with, where they differ, instead of refusing to open. See
-    /// [`StoreBuilder::adopt_layouts`].
+    /// with, where they differ, instead of refusing to open with
+    /// [`KeyspaceLayout`](crate::Error::KeyspaceLayout). The rows already
+    /// stored must still decode as the new types.
     pub fn adopt_layouts(mut self) -> Self {
         self.store = self.store.adopt_layouts();
         self
     }
 
     /// Refuse to open a store that holds a source the schema no longer
-    /// has, instead of dropping the source's rows. See
-    /// [`StoreBuilder::keep_unregistered`].
+    /// has, instead of dropping the source's rows: the open fails with
+    /// [`UnknownKeyspace`](crate::Error::UnknownKeyspace).
     pub fn keep_unregistered(mut self) -> Self {
         self.store = self.store.keep_unregistered();
         self
@@ -235,13 +230,19 @@ impl<S: Declare> Db<S> {
         Ok(())
     }
 
-    /// The store underneath.
-    pub fn store(&self) -> &Store {
-        self.inner.store()
+    /// Merge checkpoint tables now, and say whether there was anything
+    /// to merge. The store compacts by itself in the background.
+    pub fn compact(&self) -> Result<bool> {
+        self.inner.store().compact()
     }
 
-    /// The database underneath, for raw keyspace access.
-    pub fn raw(&self) -> &RawDb {
-        &self.inner
+    /// Where memory is.
+    pub fn stats(&self) -> MemoryStats {
+        self.inner.store().stats()
+    }
+
+    /// What reads have done since the store opened.
+    pub fn read_stats(&self) -> ReadStats {
+        self.inner.store().read_stats()
     }
 }

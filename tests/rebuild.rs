@@ -75,7 +75,7 @@ fn a_wide_fan_out_rebuilds_within_the_transaction_limit() {
         let first: Vec<_> = r.spread.members(&7).take(2).map(|v| v.unwrap()).collect();
         assert_eq!(first, [(0, 0), (1, 3)]);
     });
-    assert!(db.store().stats().tx_bytes == 0);
+    assert!(db.stats().tx_bytes == 0);
     drop(db);
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -130,7 +130,7 @@ fn a_table_removed_from_the_schema_is_dropped_at_open() {
             tx.notes.upsert(1, "hello".into())
         })
         .unwrap();
-        db.store().checkpoint().unwrap();
+        db.checkpoint().unwrap();
         db.write(|tx| tx.notes.upsert(2, "again".into())).unwrap();
     }
     // refused, the store stays as it was

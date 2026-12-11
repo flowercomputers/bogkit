@@ -801,7 +801,7 @@ fn a_mapped_view_shares_what_it_makes_of_a_stored_value() {
     })
     .unwrap();
     let check = |shared: bool| {
-        let before = db.store().read_stats();
+        let before = db.read_stats();
         db.read(|r| {
             let a = r.joined.get_shared(&2).unwrap().unwrap();
             let b = r.joined.get_shared(&2).unwrap().unwrap();
@@ -827,7 +827,7 @@ fn a_mapped_view_shares_what_it_makes_of_a_stored_value() {
             assert_eq!(r.joined.get_shared(&3).unwrap(), None);
             assert_eq!(r.joined.get(&2).unwrap().as_ref(), Some(&*a));
         });
-        let after = db.store().read_stats();
+        let after = db.read_stats();
         (
             after.row_misses - before.row_misses,
             after.row_hits - before.row_hits,

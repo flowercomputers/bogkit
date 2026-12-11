@@ -107,7 +107,7 @@ pub fn derive_codec(input: TokenStream) -> TokenStream {
         Ok(p) => p,
         Err(e) => return e.to_compile_error().into(),
     };
-    let codec = quote!(#krate::store::codec);
+    let codec = quote!(#krate::codec);
 
     let mut generics = input.generics.clone();
     for p in generics.type_params_mut() {
@@ -424,15 +424,15 @@ pub fn derive_schema(input: TokenStream) -> TokenStream {
             }
 
             fn encode_into(&self, out: &mut ::std::vec::Vec<u8>) {
-                #krate::store::codec::Codec::encode(&self.epoch, out);
-                #( #krate::store::codec::Codec::encode(&self.#s_ident, out); )*
+                #krate::codec::Codec::encode(&self.epoch, out);
+                #( #krate::codec::Codec::encode(&self.#s_ident, out); )*
                 #( #sch::ChangeSet::encode_into(&self.#n_ident, out); )*
             }
 
-            fn decode_from(b: &mut &[u8]) -> #krate::store::codec::Result<Self> {
+            fn decode_from(b: &mut &[u8]) -> #krate::codec::Result<Self> {
                 ::std::result::Result::Ok(#changes {
-                    epoch: #krate::store::codec::Codec::decode(b)?,
-                    #( #s_ident: #krate::store::codec::Codec::decode(b)?, )*
+                    epoch: #krate::codec::Codec::decode(b)?,
+                    #( #s_ident: #krate::codec::Codec::decode(b)?, )*
                     #( #n_ident: #sch::ChangeSet::decode_from(b)?, )*
                 })
             }
@@ -565,14 +565,6 @@ pub fn derive_schema(input: TokenStream) -> TokenStream {
                 Self: #sch::Declare,
             {
                 #sch::DbBuilder::memory()
-            }
-
-            /// A database of this schema over a store configured by hand.
-            #vis fn with(store: #krate::StoreBuilder) -> #sch::DbBuilder<Self>
-            where
-                Self: #sch::Declare,
-            {
-                #sch::DbBuilder::with(store)
             }
         }
     }

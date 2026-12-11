@@ -1,3 +1,6 @@
+[workspace]
+members = ["core", "derive"]
+
 [package]
 name = "bogkit"
 version = "0.1.0"
@@ -8,14 +11,8 @@ default = ["derive"]
 derive = ["dep:bogkit-derive"]
 
 [dependencies]
-arc-swap = "1"
+bogkit-core = { path = "core" }
 bogkit-derive = { path = "derive", optional = true }
-lz4_flex = { version = "0.14.2", default-features = false, features = ["std", "safe-encode", "safe-decode"] }
-memmap2 = "0.9"
-papaya = "0"
-rapidhash = "4"
-smallvec = "1"
-xorf = { version = "=0.13.0", default-features = false, features = ["binary-fuse"] }
 
 [[test]]
 name = "crash"

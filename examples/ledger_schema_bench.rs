@@ -8,7 +8,7 @@
 use std::time::Instant;
 
 use bogkit::{
-    DurabilityPolicy, StoreBuilder,
+    DurabilityPolicy,
     schema::{
         Codec, Declare, Events, GroupView, Id, MapView, OrderedView, Schema, Table, ValueView,
     },
@@ -121,14 +121,16 @@ fn main() {
     let dir =
         std::env::temp_dir().join(format!("bogkit-ledger-schema-bench-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let store = match mode.as_str() {
-        "memory" => StoreBuilder::new(DurabilityPolicy::NONE),
-        "deferred" => StoreBuilder::new(DurabilityPolicy::RELAXED).dir(&dir),
-        "strict" => StoreBuilder::new(DurabilityPolicy::STRICT).dir(&dir),
+    let builder = match mode.as_str() {
+        "memory" => Ledger::memory(),
+        "deferred" => Ledger::open(&dir).durability(DurabilityPolicy::RELAXED),
+        "strict" => Ledger::open(&dir).durability(DurabilityPolicy::STRICT),
         m => panic!("unknown mode {m}"),
-    }
-    .wal_limit(256 << 20);
-    let db = Ledger::with(store).build().unwrap();
+    };
+    let db = builder
+        .options_with(|o| o.wal_limit = 256 << 20)
+        .build()
+        .unwrap();
 
     let seed_start = Instant::now();
     let ids: Vec<Id<User>> = db

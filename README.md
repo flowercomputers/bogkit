@@ -1,14 +1,16 @@
-# bogkit
+> [!CAUTION]
+> BogKit is currently available as a research preview! Breaking changes may occur between _ANY_ minor/patch version change under major version 0!
+> Read more about breaking changes and [how to use BogKit Beta safely here](./docs/zero.md)
 
-bogkit is a library for incremental dataflow over an (ACID) store. It is currently available in beta.
+# BogKit
 
-## repo layout
+BogKit is an ACID-compliant incremental data runtime.
 
-- at the root of the crate is the core dataflow/storage engine
-- `derive/` provides derive macros for more easily constructing valid bogkit programs
-- `examples/` includes simple OLTP examples for both derived and procedurally constructed bogkit programs
+```rust
 
-## docs
+```
+
+## Documentation
 
 `cargo doc --open`, then:
 

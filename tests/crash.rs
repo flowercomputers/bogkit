@@ -28,7 +28,7 @@ use std::{
 };
 
 use bogkit::{
-    DurabilityPolicy, StoreBuilder,
+    DurabilityPolicy,
     schema::{Db, Declare, MapView, Schema, Set, ValueView},
 };
 
@@ -56,13 +56,11 @@ impl Declare for Journal {
 }
 
 fn open(dir: &Path) -> Db<Journal> {
-    Journal::with(
-        StoreBuilder::new(DurabilityPolicy::STRICT)
-            .dir(dir)
-            .wal_limit(64 << 10),
-    )
-    .build()
-    .unwrap()
+    Journal::open(dir)
+        .durability(DurabilityPolicy::STRICT)
+        .options_with(|o| o.wal_limit = 64 << 10)
+        .build()
+        .unwrap()
 }
 
 /// Commit `next, next+1, ..` forever, acking each one, until killed.
@@ -82,7 +80,7 @@ fn child(dir: &Path) -> ! {
             db.checkpoint().unwrap();
         }
         if next.is_multiple_of(20) {
-            db.store().compact().unwrap();
+            db.compact().unwrap();
         }
     }
 }

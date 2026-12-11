@@ -3,11 +3,10 @@
 //! type works as a key and a value of a stored keyspace.
 
 use bogkit::{
-    DurabilityPolicy, Mergeless, StoreBuilder,
-    raw::KeyspaceId,
+    codec::{Codec, DecodeError, LayoutHash, OrderedCodec, ResidentSize},
     schema::Codec as DeriveCodec,
-    store::codec::{Codec, DecodeError, LayoutHash, OrderedCodec, ResidentSize},
 };
+use bogkit_core::{DurabilityPolicy, Mergeless, StoreBuilder, raw::KeyspaceId};
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, DeriveCodec)]
 struct Order {

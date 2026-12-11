@@ -12,69 +12,44 @@
 //! running a store: schema changes, memory, checkpoints, async;
 //! [`guide::search`] builds a search engine from the parts in [`search`].
 //!
-//! Bottom up:
-//!
-//! - [`store`]: the storage engine. A write-ahead log, immutable layers
-//!   in memory folded in the background, and checkpoint tables on disk
-//!   read through a block cache, so data can outgrow memory.
-//!   [`Snapshot`]s read a consistent version in either direction, and
-//!   [`store::subscribe`] follows a keyspace's committed changes. Keys and
-//!   values are encoded with [`store::codec`]'s traits; a keyspace's values are
-//!   whole ([`Mergeless`]) or, as a [`Tally`], amounts added without
-//!   reading.
-//! - [`dataflow`]: the runtime. The buffers that flow along a graph's
-//!   edges, what an operator is, the graph ([`raw::OpDag`]), and the
-//!   [state](dataflow::state) handles through which a node's children read its whole
-//!   output rather than copy it.
-//! - [`ops`]: the operators. [`Sum`](ops::Sum), [`Distinct`](ops::Distinct), [`IndexBy`](ops::IndexBy),
-//!   [`Check`](ops::Check), the linear stages fused by
-//!   [`FusedLinears`](dataflow::FusedLinears), joins,
-//!   semijoins, reductions and foreign keys.
-//! - [`source`] and [`raw::Db`]: stored base relations (tables, sets, cells,
-//!   multisets, event logs with minted [`Id`]s and retention) and the
-//!   transaction loop: [`raw::Db::write`] runs a transaction, then the graph
-//!   over what it wrote, then commits. When the graph changes, opening
-//!   rebuilds derived state from the tables.
-//! - [`stream`]: the typed stream kinds views are declared over.
 //! - [`schema`]: sources and views as one struct, with the write and
-//!   read sides derived. [`constraints`] and [`search`] are domains
-//!   built on it, and [`tick`] batches writes into one commit per tick.
-
+//!   read sides derived, and the database ([`Db`]) it opens as.
+//! - [`stream`]: the typed stream kinds views are declared over, and
+//!   their combinators.
+//! - [`constraints`] and [`search`]: domains built on the two.
+//! - [`tick`]: writes batched into one commit per tick.
+//! - [`codec`]: how keys and values are encoded, for types that do not
+//!   derive it.
 //!
-//! The crate root exports the schema surface. The dataflow runtime, the
-//! operators and the raw transaction driver are reachable under [`raw`]
-//! (and their own modules).
+//! The storage engine, the dataflow runtime and the operators are the
+//! `bogkit-core` crate, which this one builds on and does not export.
 
 #![allow(clippy::type_complexity)]
 
-pub mod store;
-pub use store::{
-    DurabilityPolicy, KeyspaceTotals, MemoryStats, ReadStats, RunTotals, Snapshot, Store,
-    StoreBuilder, StoreOptions, TableStats,
-    codec::OrderedCodec,
-    merge::{Merge, Mergeless, Tally},
+// The engine, by the names this crate's modules know it under. Private:
+// nothing of `bogkit-core` is exported but what is named below.
+use bogkit_core::{database, dataflow, hash, id, ops, rejected, source, store};
+
+pub use bogkit_core::{
+    DurabilityPolicy, KeyspaceTotals, MemoryStats, ReadStats, RunTotals, Snapshot, StoreOptions,
+    TableStats,
 };
 
-pub mod dataflow;
+pub mod error {
+    //! [`Error`], and the [`Result`] every fallible call returns.
+    pub use bogkit_core::error::{Error, Result};
+}
+pub use error::{Error, Result};
 
-pub mod ops;
-
-/// The raw API: build graphs by hand from the dataflow runtime and the
-/// operators, write base keyspaces through the [`source`] handles, and
-/// drive it all with [`raw::Db`].
-pub mod raw {
-    pub use crate::database::{Db, DbTx, ReplayGiven};
-    pub use crate::dataflow::*;
-    pub use crate::ops::*;
-    pub use crate::source::*;
-    pub use crate::store::{
-        merge::Change,
-        subscribe::{Closed, Delta as Committed, Subscription},
-        txn::{Keyspace, KeyspaceId, WriteTx},
+pub mod codec {
+    //! How keys and values are encoded. Derive [`Codec`](crate::schema::Codec)
+    //! where you can; implement these by hand for a type that must read
+    //! more than one shape.
+    pub use bogkit_core::store::codec::{
+        Codec, DecodeError, Layout, LayoutHash, OrderedCodec, ResidentSize, Result, Trust,
+        decode_all, decode_all_in, decode_all_ordered, decode_all_ordered_in, heap_size,
     };
 }
-
-pub mod source;
 
 pub mod stream;
 
@@ -96,14 +71,3 @@ pub mod guide {
 pub mod search;
 
 pub mod tick;
-
-mod database;
-
-mod hash;
-
-pub mod error;
-pub use error::{Error, Result};
-
-mod id;
-
-mod rejected;

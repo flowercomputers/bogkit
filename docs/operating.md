@@ -163,8 +163,8 @@ titles joined to every order and then counted is one row per order.
 
 # Seeing what reads cost
 
-[`Store::stats`](crate::store::Shared::stats) says where memory is.
-[`Store::read_stats`](crate::store::Shared::read_stats) says what reads
+[`Db::stats`](crate::Db::stats) says where memory is.
+[`Db::read_stats`](crate::Db::read_stats) says what reads
 have done since the store opened:
 
 - `cache_hits` and `cache_misses`: block reads served from memory, and
@@ -174,8 +174,6 @@ have done since the store opened:
 - `table_probes` and `table_probe_misses`: point reads that searched a
   table's block, and those that found nothing there. Reads of keys that
   do not exist are the usual cause of the second.
-
-Reach both through [`Db::store`](crate::Db::store).
 
 # Text search
 

@@ -58,7 +58,7 @@ fn main() {
         db.write(|tx| tx.rows.extend(chunk.iter().map(|&i| (i, i as u64))))
             .unwrap();
     }
-    db.store().checkpoint().unwrap();
+    db.checkpoint().unwrap();
 
     for n in threads {
         let read = |seed: u64| {

@@ -39,23 +39,33 @@ use crate::{
     store::txn::KeyspaceId,
 };
 
-use crate::{
-    dataflow::Shared,
-    schema::read::{FilterMappedReader, KeyedReader, RegisterReader},
-};
+use crate::schema::read::{FilterMappedReader, KeyedReader, RegisterReader};
 
 pub(crate) mod dynstate;
 
-/// Everything the operators' stream methods (in [`ops`](crate::ops))
-/// build with: the stream kinds and their internals, and what this
+mod build;
+pub use build::{Build, Shared};
+
+mod aggregate;
+mod concat;
+mod distinct;
+mod foreign_key;
+mod join;
+mod linear;
+mod lookup;
+mod semijoin;
+mod sum;
+
+/// Everything the stream methods of each operator (one module apiece
+/// here) build with: the stream kinds and their internals, and what this
 /// module itself imports.
 pub(crate) mod prelude {
     pub(crate) use super::dynstate::*;
     pub(crate) use super::*;
     pub(crate) use crate::{
         dataflow::{Delta, Register, graph::NodeRef, state::Stored},
+        ops::linear::*,
         ops::*,
-        ops::{aggregate::*, linear::*},
         schema::read::RegisterReader,
         store::{
             merge::{Mergeless, Tally},

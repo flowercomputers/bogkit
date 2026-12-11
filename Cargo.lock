@@ -15,8 +15,15 @@ dependencies = [
 name = "bogkit"
 version = "0.1.0"
 dependencies = [
- "arc-swap",
+ "bogkit-core",
  "bogkit-derive",
+]
+
+[[package]]
+name = "bogkit-core"
+version = "0.1.0"
+dependencies = [
+ "arc-swap",
  "lz4_flex",
  "memmap2",
  "papaya",
