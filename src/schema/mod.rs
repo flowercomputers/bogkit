@@ -1,90 +1,5 @@
-//! The schema layer: declare sources and views as the fields of one
-//! struct, define the views as dataflow over typed stream heads, and get
-//! a database whose write and read sides mirror the struct.
-//!
-//! ```ignore
-//! #[derive(Schema)]
-//! struct Ledger {
-//!     users: Table<Id<User>, User>,
-//!     transfers: Events<Transfer>,
-//!     #[view]
-//!     balances: MapView<Id<User>, i64>,
-//! }
-//!
-//! impl Declare for Ledger {
-//!     fn declare(b: &mut LedgerBuilder) {
-//!         b.transfers.reject(|t| t.amount == 0);
-//!         b.transfers.foreign_key(&b.users, |t| t.from);
-//!         let sent = b.transfers.key_by(|t| t.from).map(|t| -t.amount);
-//!         let got = b.transfers.key_by(|t| t.to).map(|t| t.amount);
-//!         b.balances.define(&sent.concat(&got).sum());
-//!         b.balances.reject(|_, balance| *balance < 0);
-//!     }
-//! }
-//!
-//! let db = Ledger::memory().build()?;
-//! db.write(|tx| tx.users.insert(User { .. }))?;
-//! db.read(|r| r.balances.get(&id))?;
-//! ```
-//!
-//! The derive is mechanical: it mirrors the struct's fields into a write
-//! struct, a builder with one stream head or view slot per field, a
-//! bundle of handles, and a read struct bound to one snapshot or
-//! transaction. Everything with behaviour is ordinary code here: the
-//! stream kinds and their combinators ([`Stream`], [`Keyed`],
-//! [`Grouped`]), the source kinds ([`Table`], [`Events`], [`Set`],
-//! [`Cell`], [`Multiset`]), the view kinds ([`MapView`], [`GroupView`],
-//! [`OrderedView`], [`ValueView`], [`SearchView`]), and the database
-//! ([`Db`]).
-//!
-//! The combinators are listed, with recipes, in
-//! [`guide::operators`](crate::guide::operators).
-//!
-//! # How it maps onto the graph
-//!
-//! A source is a stored keyspace and a graph source node. A linear chain
-//! of combinators (`map`, `filter`, `key_by`, ...) is one fused graph
-//! node, built when something consumes it. A stateful combinator
-//! (`sum`, `with`, `min`, ...) is a graph node with its own keyspaces,
-//! named after the stream it was built from (`transfers.sum`), and reads
-//! its inputs' state rather than copying it: a join of two tables keyed
-//! alike stores nothing. A view adopts the keyspace of the operator it
-//! was defined from where there is one, and otherwise keeps its own.
-//!
-//! Keyspaces are named by field path (`users`, `ledger.balances`) and
-//! derived names; the name hashes to the keyspace id, so renaming a
-//! field or a view rebuilds it and nothing else.
-//!
-//! # Order
-//!
-//! The graph is built in declaration order, so a view's head is usable
-//! only after `define`: define a view before building on it. A view
-//! that is never defined is an error at open.
-//!
-//! # Reads
-//!
-//! Every read returns a `Result`: tables on disk can fail to read.
-//! Scans over a snapshot are lazy; inside a transaction they are
-//! collected first. Combinator closures take their rows by reference,
-//! since a row is borrowed from the batch it arrives in.
-//!
-//! # Constraints
-//!
-//! `reject` and `check` on a source run at write time, in the write
-//! method, which returns the error. `foreign_key` and `unique` are
-//! dataflow, and `reject`/`check` on a view run after the graph: a
-//! violation fails the whole transaction. Every refusal arrives as
-//! [`Error::Rejected`](crate::error::Error::Rejected) carrying the constraint's
-//! error, a [`Rejected`] for the predicate forms; recover it with
-//! [`Error::rejected`](crate::error::Error::rejected). A write closure refuses
-//! its own transaction the same way, with [`Error::reject`](crate::error::Error::reject).
-//!
-//! # Composition
-//!
-//! A `#[schema]` field nests another schema whole: its sources, views
-//! and constraints, under its own [`Declare`] impl, with its keyspaces
-//! named under the field (`ledger.users`). The nested `declare` runs
-//! first, so the outer one can build on the nested views.
+//! The schema layer: the source and view kinds, their faces, and the
+//! database a schema opens as. Exported from the crate root.
 
 #![allow(clippy::type_complexity)]
 
@@ -109,7 +24,6 @@ pub use read::*;
 pub use source::*;
 
 pub use crate::rejected::Rejected;
-pub use crate::search::*;
 pub use crate::stream::*;
 pub use subscribe::*;
 pub use view::*;
@@ -237,6 +151,7 @@ pub enum At<'a> {
 /// [`Declare`].
 pub trait Schema: Sized + 'static {
     /// Every field's handle: keyspace ids, constraints and readers.
+    #[doc(hidden)]
     type Handles: Send + Sync + 'static;
     /// One stream head per source, one slot per view, one nested
     /// builder per `#[schema]` field.
@@ -253,17 +168,22 @@ pub trait Schema: Sized + 'static {
 
     /// Open every field under `prefix` (`""` at the root, `"ledger."`
     /// for a nested schema).
+    #[doc(hidden)]
     fn open(prefix: &str, build: &Shared) -> Self::Builder;
 
     /// Run every nested schema's [`Declare::declare`], depth first, so
     /// the root may build on nested views.
+    #[doc(hidden)]
     fn declare_nested(b: &mut Self::Builder);
 
     /// The handles, once `declare` has run over the builder.
+    #[doc(hidden)]
     fn finish(b: Self::Builder) -> Self::Handles;
 
+    #[doc(hidden)]
     fn write<'a>(h: &'a Self::Handles, tx: &'a TxCell<'a>) -> Self::Write<'a>;
 
+    #[doc(hidden)]
     fn read<'a>(h: &'a Self::Handles, at: At<'a>) -> Self::Read<'a>;
 
     /// Follow every source from the state `read` reads.

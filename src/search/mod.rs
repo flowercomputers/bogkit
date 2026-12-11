@@ -2,7 +2,7 @@
 //! stream, and every index over the space ([`SetIndex`], [`Column`],
 //! [`Link`], [`TextIndex`]) is defined from it and read in its
 //! [`Doc`] numbers, so that their sets combine as [`Bitmap`]s and
-//! [`DocSet`]s. [`SearchView`] is a text index over a space of its own,
+//! [`DocSet`]s. [`SearchView`](crate::SearchView) is a text index over a space of its own,
 //! read by key.
 
 mod bitmap;
@@ -14,7 +14,7 @@ pub use collect::{
 };
 
 mod column;
-pub use column::{Block as ColumnBlock, Column, ColumnAt, ColumnCursor, ColumnRead, ColumnSlot};
+pub use column::{Block as ColumnBlock, Column, ColumnCursor, ColumnRead, ColumnSlot};
 
 mod doc;
 pub use doc::Doc;
@@ -23,22 +23,21 @@ mod docset;
 pub use docset::{And, AndAll, AndNot, BitmapDocs, DocSet, Or};
 
 mod docs;
-pub use docs::{Docs, DocsAt, DocsRead, DocsSlot};
+pub use docs::{Docs, DocsRead, DocsSlot};
 
 mod link;
-pub use link::{Link, LinkAt, LinkRead, LinkSlot};
+pub use link::{Link, LinkRead, LinkSlot};
 
 mod index;
 pub use index::{Block, PostingBlocks};
 
 mod set;
-pub use set::{RangeIndex, SetAt, SetIndex, SetIndexRead, SetSlot};
+pub use set::{RangeIndex, SetIndex, SetIndexRead, SetSlot};
 
-mod preset;
-pub use preset::{SearchHandle, SearchRead, SearchSlot, SearchView};
+pub(crate) mod preset;
 
 mod text;
-pub use text::{Bm25, Bm25Scorer, Posting, PostingCursor, TextAt, TextIndex, TextRead, TextSlot};
+pub use text::{Bm25, Bm25Scorer, Posting, PostingCursor, TextIndex, TextRead, TextSlot};
 
 mod tokenize;
 pub use tokenize::{Simple, Tokenizer, intern};

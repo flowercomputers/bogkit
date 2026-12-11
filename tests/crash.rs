@@ -27,10 +27,7 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-use bogkit::{
-    DurabilityPolicy,
-    schema::{Db, Declare, MapView, Schema, Set, ValueView},
-};
+use bogkit::{Db, Declare, DurabilityPolicy, MapView, Schema, Set, ValueView};
 
 const ROUNDS: u32 = 8;
 /// Sentinel for "no ack seen this round".

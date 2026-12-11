@@ -4,9 +4,12 @@
 
 use std::collections::BTreeMap;
 
-use bogkit::schema::{
-    AndAll, Bitmap, Bm25, Codec, Declare, Doc, DocSet, Docs, DocsRead, Id, RangeIndex, Schema,
-    SetIndexRead, Simple, Table, TextIndex, TextRead, Tokenizer, top_scored,
+use bogkit::{
+    Codec, Declare, Id, Schema, Table,
+    search::{
+        AndAll, Bitmap, Bm25, Doc, DocSet, Docs, DocsRead, RangeIndex, SetIndexRead, Simple,
+        TextIndex, TextRead, Tokenizer, top_scored,
+    },
 };
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Codec)]

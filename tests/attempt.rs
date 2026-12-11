@@ -4,10 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use bogkit::{
-    Error,
-    schema::{Change, Declare, Events, MapView, Rejected, Schema, Table, ValueView},
-};
+use bogkit::{Change, Declare, Error, Events, MapView, Rejected, Schema, Table, ValueView};
 
 #[derive(Schema)]
 struct Bank {

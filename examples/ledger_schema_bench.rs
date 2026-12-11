@@ -8,10 +8,8 @@
 use std::time::Instant;
 
 use bogkit::{
-    DurabilityPolicy,
-    schema::{
-        Codec, Declare, Events, GroupView, Id, MapView, OrderedView, Schema, Table, ValueView,
-    },
+    Codec, Declare, DurabilityPolicy, Events, GroupView, Id, MapView, OrderedView, Schema, Table,
+    ValueView,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Codec)]

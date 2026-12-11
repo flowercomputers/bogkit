@@ -4,18 +4,17 @@ the questions that come up first.
 A view is defined in [`Declare::declare`](crate::Declare::declare) as a
 chain of combinators over the schema's sources and other views. This
 page lists them by the kind of stream they apply to. The
-[`schema`](crate::schema) module docs cover the struct, the sources and
-the read side.
+[crate docs](crate) cover the struct, the sources and the read side.
 
 # The three kinds of stream
 
 | kind | rows | what it means |
 |---|---|---|
-| [`Stream<T>`](crate::Stream) | `T` | a bag: any row any number of times |
-| [`Grouped<K, V>`](crate::Grouped) | `(K, V)` | any number of values under each key |
-| [`Keyed<K, V>`](crate::Keyed) | `(K, V)` | at most one value under each key: a register |
+| [`Stream<T>`](crate::stream::Stream) | `T` | a bag: any row any number of times |
+| [`Grouped<K, V>`](crate::stream::Grouped) | `(K, V)` | any number of values under each key |
+| [`Keyed<K, V>`](crate::stream::Keyed) | `(K, V)` | at most one value under each key: a register |
 
-[`Value<V>`](crate::Value) is a `Keyed<(), V>`: one value, or none.
+[`Value<V>`](crate::stream::Value) is a `Keyed<(), V>`: one value, or none.
 
 The kind is what the type system knows about the rows, and it decides
 which combinators and which views are open to you. A `Keyed` can be
@@ -154,7 +153,7 @@ many rows join to is rewritten into all of them when it changes; see
 | [`OrderedView<K, V>`](crate::OrderedView) | `Keyed<K, V>` | [`OrderedRead`](crate::OrderedRead) | the same, and `top`, `bottom`, `by_value` in value order |
 | [`GroupView<K, V>`](crate::GroupView) | `Grouped<K, V>` | [`GroupRead`](crate::GroupRead) | `values`, `members`, `top`, `count`, `range` by key |
 | [`ValueView<V>`](crate::ValueView) | `Value<V>` | [`ValueRead`](crate::ValueRead) | `get` |
-| [`SearchView<D>`](crate::SearchView) | `Keyed<D, String>` | [`SearchRead`](crate::search::SearchRead) | `search`, `matching_all`, `complete` |
+| [`SearchView<D>`](crate::SearchView) | `Keyed<D, String>` | [`SearchRead`](crate::SearchRead) | `search`, `matching_all`, `complete` |
 
 A view over rows an operator already keeps adopts them and stores
 nothing more. `MapView` over `sum()` is the sum's own state.
@@ -170,7 +169,7 @@ reads back best first with `values_rev`.
 How many under each key, how many in all, how many different.
 
 ```rust
-use bogkit::schema::{Declare, Events, GroupView, MapView, Schema, ValueView};
+use bogkit::{Declare, Events, GroupView, MapView, Schema, ValueView};
 
 #[derive(Schema)]
 struct Plays {
@@ -225,7 +224,7 @@ there is no such row; return `Some` anyway for a left join, or give up
 with `?` for an inner one.
 
 ```rust
-use bogkit::schema::{Declare, MapView, Schema, Table};
+use bogkit::{Declare, MapView, Schema, Table};
 
 #[derive(Schema)]
 struct Shop {
@@ -310,7 +309,7 @@ orders through `f` and sorts them.
 Three shapes, by where the ranking lives.
 
 ```rust
-use bogkit::schema::{Declare, GroupView, MapView, OrderedView, Schema, Table};
+use bogkit::{Declare, GroupView, MapView, OrderedView, Schema, Table};
 
 #[derive(Schema)]
 struct Charts {
@@ -369,7 +368,7 @@ from the scored rows and read `top(&key, n)`: that keeps nothing extra.
 ## Has, and has not
 
 ```rust
-use bogkit::schema::{Declare, MapView, Schema, Set, Table};
+use bogkit::{Declare, MapView, Schema, Set, Table};
 
 #[derive(Schema)]
 struct Catalogue {
@@ -409,7 +408,7 @@ it and a range reads one prefix. `unique_key` is the same for a value
 that must not repeat, and refuses the write that would repeat it.
 
 ```rust
-use bogkit::schema::{Declare, MapView, Schema, Table};
+use bogkit::{Declare, MapView, Schema, Table};
 
 #[derive(Schema)]
 struct People {
@@ -458,7 +457,7 @@ Keep what is waiting in a view ordered by when it is due, and have a
 loop outside take what has come due and write the consequence.
 
 ```rust
-use bogkit::schema::{Declare, MapView, Schema, Table};
+use bogkit::{Declare, MapView, Schema, Table};
 
 #[derive(Schema)]
 struct Holds {

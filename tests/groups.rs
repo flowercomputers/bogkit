@@ -4,7 +4,7 @@
 
 use std::cmp::Reverse;
 
-use bogkit::schema::{Declare, Events, GroupView, MapView, Schema, Table};
+use bogkit::{Declare, Events, GroupView, MapView, Schema, Table};
 
 #[derive(Schema)]
 struct Library {

@@ -43,8 +43,8 @@ use crate::schema::read::{FilterMappedReader, KeyedReader, RegisterReader};
 
 pub(crate) mod dynstate;
 
-mod build;
-pub use build::{Build, Shared};
+pub(crate) mod build;
+pub(crate) use build::{Build, Shared};
 
 mod aggregate;
 mod concat;

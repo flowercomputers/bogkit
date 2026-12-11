@@ -11,21 +11,21 @@ the rows, and a query is set algebra over what they give.
 
 | part                                    | is                            | answers                         |
 | --------------------------------------- | ----------------------------- | ------------------------------- |
-| [`Docs<S, K, V>`](crate::Docs)          | a number per key              | which doc is this key, and back |
-| [`SetIndex<S, T>`](crate::SetIndex)     | value → docs                  | filters, tags, facet counts     |
-| [`RangeIndex<S, N>`](crate::RangeIndex) | the same, read over a range   | from, to, between               |
-| [`TextIndex<S, Tok>`](crate::TextIndex) | term → docs, with frequencies | words, prefixes, BM25           |
-| [`Column<S, T>`](crate::Column)         | doc → value                   | sort keys, shown fields         |
-| [`Link<C, P>`](crate::Link)             | docs of one space ↔ another   | filter on tracks, show albums   |
+| [`Docs<S, K, V>`](crate::search::Docs)          | a number per key              | which doc is this key, and back |
+| [`SetIndex<S, T>`](crate::search::SetIndex)     | value → docs                  | filters, tags, facet counts     |
+| [`RangeIndex<S, N>`](crate::search::RangeIndex) | the same, read over a range   | from, to, between               |
+| [`TextIndex<S, Tok>`](crate::search::TextIndex) | term → docs, with frequencies | words, prefixes, BM25           |
+| [`Column<S, T>`](crate::search::Column)         | doc → value                   | sort keys, shown fields         |
+| [`Link<C, P>`](crate::search::Link)             | docs of one space ↔ another   | filter on tracks, show albums   |
 
 Reading them:
 
 |                                    |                                                                             |
 | ---------------------------------- | --------------------------------------------------------------------------- |
-| [`Bitmap<S>`](crate::Bitmap)       | a set of docs: what every index gives, with `and`, `or`, `and_not`          |
-| [`DocSet<S>`](crate::DocSet)       | a set read in order without being built: a posting list, a lazy combination |
-| [`Collector<S>`](crate::Collector) | what to keep of the docs that fit: a count, a page, a facet                 |
-| [`Scorer<S>`](crate::Scorer)       | a score per doc, for ranking                                                |
+| [`Bitmap<S>`](crate::search::Bitmap)       | a set of docs: what every index gives, with `and`, `or`, `and_not`          |
+| [`DocSet<S>`](crate::search::DocSet)       | a set read in order without being built: a posting list, a lazy combination |
+| [`Collector<S>`](crate::search::Collector) | what to keep of the docs that fit: a count, a page, a facet                 |
+| [`Scorer<S>`](crate::search::Scorer)       | a score per doc, for ranking                                                |
 
 `S` is the doc space: a type of yours that only names it. A bitmap of
 albums and a column of tracks do not fit together, and the compiler
@@ -34,8 +34,8 @@ says so.
 # A doc space
 
 Indexes are fast when a row is a small number: a set of rows is then a
-bitmap and a field of every row an array. [`Docs`](crate::Docs) gives
-each key of a keyed stream such a number, a [`Doc<S>`](crate::Doc),
+bitmap and a field of every row an array. [`Docs`](crate::search::Docs) gives
+each key of a keyed stream such a number, a [`Doc<S>`](crate::search::Doc),
 for as long as the key is present, and hands a removed key's number to
 a later one, so the numbers stay as dense as the rows ever were.
 
@@ -45,9 +45,7 @@ that, with a function saying what to take from a row. There is one
 numbering however many indexes, and no index can disagree with it.
 
 ```rust
-use bogkit::schema::{
-    collect, Column, Count, Declare, Docs, Id, RangeIndex, Schema, SetIndex, Table, TopBy,
-};
+use bogkit::{Declare, Id, Schema, Table, search::{collect, Column, Count, Docs, RangeIndex, SetIndex, TopBy}};
 use bogkit::Codec;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Codec)]
@@ -150,11 +148,11 @@ db.read(|r| -> bogkit::Result<()> {
 Numbers are internal. A rebuild gives them out afresh and a removed
 row's number goes to another, so a `Doc` is never stored in a table of
 yours, sent to a client or kept between reads: results leave as keys,
-through [`DocsRead::keys`](crate::DocsRead::keys).
+through [`DocsRead::keys`](crate::search::DocsRead::keys).
 
 # Filters
 
-A [`SetIndex`](crate::SetIndex) keeps, for each value, the docs having
+A [`SetIndex`](crate::search::SetIndex) keeps, for each value, the docs having
 it. The function you define it with gives a row's values: one, several
 (tags), or none. A doc is in a value's set once however often its row
 names the value.
@@ -174,7 +172,7 @@ and not once per request. Intersecting two sets costs their chunks, not
 their members.
 
 For values that sort usefully, the same index is a
-[`RangeIndex`](crate::RangeIndex): `range` unions the sets of the
+[`RangeIndex`](crate::search::RangeIndex): `range` unions the sets of the
 values between two bounds. It keeps one set per distinct value, so
 index years, whole prices or a date's day, and round a continuous
 measure to a bucket first. A string index read over a range is a
@@ -182,45 +180,45 @@ prefix filter: `range("blu".to_string().."blv".to_string())`.
 
 # Combining
 
-Every index gives a [`Bitmap`](crate::Bitmap), and bitmaps combine
-with `and`, `or`, `and_not` and [`Bitmap::union`](crate::Bitmap::union)
+Every index gives a [`Bitmap`](crate::search::Bitmap), and bitmaps combine
+with `and`, `or`, `and_not` and [`Bitmap::union`](crate::search::Bitmap::union)
 into bitmaps. That is the whole of a filter query: intersect what the
 conditions give, smallest first if there are many.
 
 Some sets are better not built. A common word's posting list, or the
 union of a hundred values, of which the query wants the first twenty
 docs that also pass a narrow filter. Those are read as a
-[`DocSet`](crate::DocSet): anything that can seek to the next doc at
-or after a number. [`Bitmap::docs`](crate::Bitmap::docs) is one, so is
+[`DocSet`](crate::search::DocSet): anything that can seek to the next doc at
+or after a number. [`Bitmap::docs`](crate::search::Bitmap::docs) is one, so is
 a text index's cursor over a term, and so are the lazy
-[`and`](crate::DocSet::and), [`or`](crate::DocSet::or) and
-[`and_not`](crate::DocSet::and_not) of any two. An intersection of
-several ([`AndAll`](crate::AndAll)) is led by the one it estimates
+[`and`](crate::search::DocSet::and), [`or`](crate::search::DocSet::or) and
+[`and_not`](crate::search::DocSet::and_not) of any two. An intersection of
+several ([`AndAll`](crate::search::AndAll)) is led by the one it estimates
 smallest. A source of docs of your own takes part by implementing the
 trait's two methods.
 
 # Sort, and a page
 
-A [`Column`](crate::Column) keeps a value per doc in blocks of
+A [`Column`](crate::search::Column) keeps a value per doc in blocks of
 consecutive docs. Reading a doc's value is an index into a decoded
 block the store shares, where reading it from the table would decode
-the whole row; a [cursor](crate::ColumnRead::cursor) holds the block
+the whole row; a [cursor](crate::search::ColumnRead::cursor) holds the block
 it last read, so the values of docs in order cost one read per 1024.
 
 Keep a column for each field a query sorts by, and for the fields a
 result row shows if rows are large. Then a page is a
-[`Collector`](crate::Collector) run over the docs that fit:
+[`Collector`](crate::search::Collector) run over the docs that fit:
 
 | collector                                                                     | gives                                          |
 | ----------------------------------------------------------------------------- | ---------------------------------------------- |
-| [`TopBy::asc`](crate::TopBy::asc), [`desc`](crate::TopBy::desc), `.offset(n)` | a page ordered by a column                     |
-| [`Count`](crate::Count)                                                       | how many fit                                   |
-| [`Facet`](crate::Facet)                                                       | counts of a column's values among them         |
-| [`Span`](crate::Span)                                                         | a column's least and greatest value among them |
-| [`All`](crate::All)                                                           | the docs themselves                            |
-| [`TopScored`](crate::TopScored)                                               | the best by a [`Scorer`](crate::Scorer)        |
+| [`TopBy::asc`](crate::search::TopBy::asc), [`desc`](crate::search::TopBy::desc), `.offset(n)` | a page ordered by a column                     |
+| [`Count`](crate::search::Count)                                                       | how many fit                                   |
+| [`Facet`](crate::search::Facet)                                                       | counts of a column's values among them         |
+| [`Span`](crate::search::Span)                                                         | a column's least and greatest value among them |
+| [`All`](crate::search::All)                                                           | the docs themselves                            |
+| [`TopScored`](crate::search::TopScored)                                               | the best by a [`Scorer`](crate::search::Scorer)        |
 
-[`collect`](crate::collect) takes a tuple of collectors and runs them
+[`collect`](crate::search::collect) takes a tuple of collectors and runs them
 in one pass. `TopBy` keeps `offset + limit` entries however many docs
 fit, so the hundredth page costs more than the first but neither sorts
 the result. Docs without a value come last in either direction, and
@@ -233,15 +231,15 @@ the order must be reproducible.
 Counts of a field's values among the docs that fit. Two ways, by which
 is smaller:
 
-- Set by set: [`counts_in`](crate::SetIndexRead::counts_in) intersects
+- Set by set: [`counts_in`](crate::search::SetIndexRead::counts_in) intersects
   each value's set with the result and counts, without visiting a doc.
   Right when the result is large and the values few.
-  [`top_in`](crate::SetIndexRead::top_in) does the same for the `n`
+  [`top_in`](crate::search::SetIndexRead::top_in) does the same for the `n`
   most common values of an index with many, trying values from the
   largest set down and stopping when no smaller one could place; it
   needs the index defined with
-  [`define_ranked`](crate::SetSlot::define_ranked).
-- Doc by doc: the [`Facet`](crate::Facet) collector reads a column for
+  [`define_ranked`](crate::search::SetSlot::define_ranked).
+- Doc by doc: the [`Facet`](crate::search::Facet) collector reads a column for
   each doc that fits and tallies. Right when the result is small, and
   it shares the pass with the page and the count.
 
@@ -251,14 +249,14 @@ keep each condition's bitmap, and for each facet intersect the others.
 
 # Text
 
-A [`TextIndex`](crate::TextIndex) is postings over the same docs: for
+A [`TextIndex`](crate::search::TextIndex) is postings over the same docs: for
 each term, the docs containing it and how often, with each doc's
 length, which is what BM25 needs. Its tokenizer is a type parameter.
 Being in the doc space is the point: a word is one more filter, and a
 ranking can be taken within any other.
 
 ```rust
-use bogkit::schema::{top_scored, Bm25, Declare, DocSet, Docs, Id, Schema, SetIndex, Table, TextIndex};
+use bogkit::{Declare, Id, Schema, Table, search::{top_scored, Bm25, DocSet, Docs, SetIndex, TextIndex}};
 use bogkit::Codec;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Codec)]
@@ -336,10 +334,10 @@ db.read(|r| -> bogkit::Result<()> {
 |---|---|
 | `term(t)`, `prefix(p)` | the docs with the term, or with any term starting so |
 | `matching(q)`, `matching_any(q)` | the docs with every term of a query, or any |
-| `cursor(t)` | a term's docs as a [`DocSet`](crate::DocSet), read as sought |
+| `cursor(t)` | a term's docs as a [`DocSet`](crate::search::DocSet), read as sought |
 | `search(q, k)` | the `k` best by BM25 |
 | `search_in(q, k, &filter)` | the `k` best among a filter's docs |
-| `scorer(q, params)` | BM25 as a [`Scorer`](crate::Scorer), for [`top_scored`](crate::top_scored) over any doc set |
+| `scorer(q, params)` | BM25 as a [`Scorer`](crate::search::Scorer), for [`top_scored`](crate::search::top_scored) over any doc set |
 | `complete(p, k)`, `terms_with_prefix(p)`, `doc_frequency(t)` | the term dictionary |
 
 Ranked reads skip what cannot place: postings carry, per block, the
@@ -352,13 +350,13 @@ best score so far is passed over unread.
 # Two granularities
 
 Filter on tracks, show albums. Two doc spaces, and a
-[`Link`](crate::Link) between them defined from `(child doc, parent
-doc)` pairs: [`up`](crate::LinkRead::up) takes a set of children to
-the set of their parents, [`down`](crate::LinkRead::down) the other
+[`Link`](crate::search::Link) between them defined from `(child doc, parent
+doc)` pairs: [`up`](crate::search::LinkRead::up) takes a set of children to
+the set of their parents, [`down`](crate::search::LinkRead::down) the other
 way.
 
 ```rust
-use bogkit::schema::{Declare, Doc, Docs, Id, Link, Schema, SetIndex, Table};
+use bogkit::{Declare, Id, Schema, Table, search::{Doc, Docs, Link, SetIndex}};
 use bogkit::Codec;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Codec)]

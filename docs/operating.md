@@ -39,7 +39,7 @@ graph compares old with new and passes nothing on. No view changes and
 no subscriber hears of it.
 
 ```rust
-use bogkit::schema::{Declare, MapView, Schema, Table};
+use bogkit::{Declare, MapView, Schema, Table};
 
 #[derive(Schema)]
 struct Names {
@@ -181,11 +181,11 @@ A [`SearchView`](crate::SearchView) indexes whole terms. The default
 tokenizer lowercases and splits on anything that is not a letter or a
 digit, so `"Hi-Fi"` is the terms `hi` and `fi`.
 
-- [`search`](crate::search::SearchRead::search) ranks documents holding
+- [`search`](crate::SearchRead::search) ranks documents holding
   any term of the query.
-- [`matching_all`](crate::search::SearchRead::matching_all) gives those
+- [`matching_all`](crate::SearchRead::matching_all) gives those
   holding every term.
-- [`complete`](crate::search::SearchRead::complete) gives the terms
+- [`complete`](crate::SearchRead::complete) gives the terms
   that begin with a prefix, most common first.
 
 Neither `search` nor `matching_all` matches part of a term: `"blu"`
@@ -193,7 +193,7 @@ does not find `"blue"`. For a search bar, complete the last word the
 user is typing and search for the completions.
 
 ```rust
-use bogkit::schema::{Declare, Schema, SearchView, Table};
+use bogkit::{Declare, Schema, SearchView, Table};
 
 #[derive(Schema)]
 struct Library {

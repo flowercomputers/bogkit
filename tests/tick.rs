@@ -3,10 +3,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use bogkit::{
-    schema::{Cell, ChangeSet, Declare, Events, MapView, Schema},
-    tick::Ticker,
-};
+use bogkit::{Cell, ChangeSet, Declare, Events, MapView, Schema, tick::Ticker};
 
 #[derive(Schema)]
 struct Bank {

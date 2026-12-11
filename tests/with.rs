@@ -6,10 +6,7 @@
 
 use std::{collections::BTreeMap, path::PathBuf};
 
-use bogkit::{
-    Error,
-    schema::{Declare, GroupView, MapView, Schema, Table},
-};
+use bogkit::{Declare, Error, GroupView, MapView, Schema, Table};
 
 #[derive(Schema)]
 struct Shop {
@@ -258,7 +255,7 @@ fn same_key_joins_match_a_naive_recomputation() {
 /// `Shop`'s tables, with consumers of `with` that `Shop` lacks: opening
 /// it over a store `Shop` wrote backfills them from the rows there.
 mod grown {
-    use bogkit::schema::{Declare, GroupView, MapView, Schema, Table};
+    use bogkit::{Declare, GroupView, MapView, Schema, Table};
 
     /// What an order's quantity and its album's price make: descending
     /// in the quantity, and 2 and 3 collide.

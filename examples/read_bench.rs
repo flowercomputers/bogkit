@@ -14,7 +14,7 @@
 
 use std::time::{Duration, Instant};
 
-use bogkit::schema::{Declare, Schema, Table};
+use bogkit::{Declare, Schema, Table};
 
 #[derive(Schema)]
 struct Bench {

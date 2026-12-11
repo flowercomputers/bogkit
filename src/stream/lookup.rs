@@ -20,7 +20,7 @@ where
     /// LEFT JOIN, or `b?` first for an inner join.
     ///
     /// ```
-    /// use bogkit::schema::{Declare, MapView, Schema, Table};
+    /// use bogkit::{Declare, MapView, Schema, Table};
     ///
     /// #[derive(Schema)]
     /// struct Shop {
@@ -106,7 +106,7 @@ where
     /// use [`left_with`](Self::left_with).
     ///
     /// ```
-    /// use bogkit::schema::{Declare, MapView, Schema, Table};
+    /// use bogkit::{Declare, MapView, Schema, Table};
     ///
     /// #[derive(Schema)]
     /// struct Shop {

@@ -7,11 +7,8 @@
 use std::{collections::BTreeMap, path::PathBuf};
 
 use bogkit::{
-    Error,
-    schema::{
-        Cell, Change, Codec, Declare, Events, GroupView, Id, MapView, Multiset, OrderedView,
-        Rejected, Retain, Schema, Set, Table, ValueView,
-    },
+    Cell, Change, Codec, Declare, Error, Events, GroupView, Id, MapView, Multiset, OrderedView,
+    Rejected, Retain, Schema, Set, Table, ValueView,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Codec)]

@@ -2,7 +2,7 @@
 //! completion, retraction correctness, recovery, a tokenizer as a type,
 //! and block-max top-k against brute force.
 
-use bogkit::schema::{Change, Codec, Declare, Id, MapView, Schema, SearchView, Table, Tokenizer};
+use bogkit::{Change, Codec, Declare, Id, MapView, Schema, SearchView, Table, search::Tokenizer};
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Codec)]
 struct Album {
@@ -36,7 +36,7 @@ fn album(title: &str, blurb: &str) -> Album {
     }
 }
 
-fn seed(db: &bogkit::schema::Db<Catalog>) -> Vec<Id<Album>> {
+fn seed(db: &bogkit::Db<Catalog>) -> Vec<Id<Album>> {
     db.write(|tx| {
         tx.albums.insert_all([
             album("Blue Train", "hard bop, Coltrane's Blue Note classic"),
@@ -297,7 +297,7 @@ fn block_max_top_k_matches_brute_force() {
     db.read(|r| {
         let n = r.search.len().unwrap() as f64;
         let avg = r.search.avg_len().unwrap();
-        let p = bogkit::schema::Bm25::default();
+        let p = bogkit::search::Bm25::default();
         let idf = |df: usize| ((n - df as f64 + 0.5) / (df as f64 + 0.5) + 1.0).ln();
         for query in [
             "alpha",

@@ -5,10 +5,7 @@
 
 use std::{collections::BTreeMap, path::PathBuf};
 
-use bogkit::{
-    Error,
-    schema::{Codec, Declare, MapView, Schema, Table},
-};
+use bogkit::{Codec, Declare, Error, MapView, Schema, Table};
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Codec)]
 struct Album {

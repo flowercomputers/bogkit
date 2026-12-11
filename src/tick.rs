@@ -6,7 +6,7 @@
 //! [systems](Ticker::system), then every queued unit in the order
 //! submitted, and commits once. So a tick is one graph settlement, one
 //! log record and one commit to subscribers and
-//! [`on_changes`](crate::schema::DbBuilder::on_changes) hooks, however
+//! [`on_changes`](crate::DbBuilder::on_changes) hooks, however
 //! many units it ran.
 //!
 //! Each unit runs as an `attempt`: one that fails, or that a
@@ -17,7 +17,7 @@
 //! The ticker owns no clock: the application calls `tick` on whatever
 //! schedule it keeps, and ticks are numbered from one. A schema that
 //! wants the number stored, replicated or visible to views writes it to
-//! a [`Cell`](crate::schema::Cell) from a system.
+//! a [`Cell`](crate::Cell) from a system.
 
 use std::sync::{Mutex, PoisonError};
 

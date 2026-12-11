@@ -1,4 +1,4 @@
-use bogkit::schema::{Codec, Declare, Events, Id, MapView, Schema, SearchView, Table};
+use bogkit::{Codec, Declare, Events, Id, MapView, Schema, SearchView, Table};
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Codec)]
 struct User {

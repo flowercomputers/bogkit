@@ -49,7 +49,7 @@ where
     /// two calls with the same arguments must agree.
     ///
     /// ```
-    /// use bogkit::schema::{Declare, MapView, Schema, Table};
+    /// use bogkit::{Declare, MapView, Schema, Table};
     ///
     /// #[derive(Schema)]
     /// struct Shop {

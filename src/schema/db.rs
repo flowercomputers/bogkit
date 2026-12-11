@@ -183,7 +183,7 @@ impl<S: Declare> Db<S> {
     /// Run a write transaction: `f` writes through the sources' facades,
     /// then the graph runs over what it wrote, then it commits. `f`'s
     /// `Err` aborts; a constraint refuses at the write call or after the
-    /// graph, as [`Error::Rejected`](crate::error::Error::Rejected). Blocks
+    /// graph, as [`Error::Rejected`](crate::Error::Rejected). Blocks
     /// while another write is in progress.
     pub fn write<T>(&self, f: impl FnOnce(&mut S::Write<'_>) -> Result<T>) -> Result<T> {
         let mut tx = self.inner.begin()?;

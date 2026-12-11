@@ -4,7 +4,7 @@
 
 use std::sync::mpsc;
 
-use bogkit::schema::{
+use bogkit::{
     Cell, ChangeSet, Declare, Events, MapView, Multiset, OrderedView, Schema, Set, Table, ValueView,
 };
 

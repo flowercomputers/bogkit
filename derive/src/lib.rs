@@ -325,7 +325,7 @@ pub fn derive_schema(input: TokenStream) -> TokenStream {
     let builder = format_ident!("{name}Builder");
     let changes = format_ident!("{name}Changes");
     let feed = format_ident!("{name}Feed");
-    let sch = quote!(#krate::schema);
+    let sch = quote!(#krate::__private);
 
     let s_ident: Vec<_> = sources.iter().map(|f| f.ident).collect();
     let s_vis: Vec<_> = sources.iter().map(|f| f.vis).collect();

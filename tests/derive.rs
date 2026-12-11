@@ -3,8 +3,8 @@
 //! type works as a key and a value of a stored keyspace.
 
 use bogkit::{
+    Codec as DeriveCodec,
     codec::{Codec, DecodeError, LayoutHash, OrderedCodec, ResidentSize},
-    schema::Codec as DeriveCodec,
 };
 use bogkit_core::{DurabilityPolicy, Mergeless, StoreBuilder, raw::KeyspaceId};
 
@@ -270,7 +270,7 @@ fn a_layout_is_the_bytes_and_not_the_names() {
     assert_eq!(order, LayoutHash::of::<Wrapped>());
     assert_eq!(order, LayoutHash::of::<(Box<str>, (i64, Unit))>());
     assert_eq!(
-        LayoutHash::of::<bogkit::schema::Id<Order>>(),
+        LayoutHash::of::<bogkit::Id<Order>>(),
         LayoutHash::of::<u64>()
     );
     // what a field is, and where, does
@@ -322,10 +322,7 @@ fn a_layout_is_fixed_across_builds() {
 
 /// A schema's sources are held to their layouts across opens.
 mod reopen {
-    use bogkit::{
-        Error,
-        schema::{Codec, Declare, Schema, Table},
-    };
+    use bogkit::{Codec, Declare, Error, Schema, Table};
 
     #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Codec)]
     pub struct User {
