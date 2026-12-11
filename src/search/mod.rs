@@ -4,6 +4,8 @@
 //! [`Doc`] numbers, so that their sets combine as [`Bitmap`]s and
 //! [`DocSet`]s. [`SearchView`](crate::SearchView) is a text index over a space of its own,
 //! read by key.
+//!
+#![doc = include_str!("search.md")]
 
 mod bitmap;
 pub use bitmap::{Bitmap, Container, Dense};

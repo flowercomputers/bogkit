@@ -43,8 +43,7 @@
 //! [`OrderedView`], [`ValueView`], [`SearchView`]), and the database
 //! ([`Db`]).
 //!
-//! The combinators are listed, with recipes, in
-//! [`guide::operators`].
+//! The combinators are listed, with recipes, in [`stream`].
 //!
 //! # How it maps onto the graph
 //!
@@ -98,17 +97,19 @@
 //! kinds, their heads, slots and read and write faces, [`Db`], [`Id`],
 //! [`Error`]. Beside it:
 //!
-//! - [`stream`]: the stream kinds views are defined over, and their
-//!   combinators.
-//! - [`search`]: the parts a search engine is built from.
+//! - [`stream`]: the stream kinds views are defined over, every
+//!   combinator with what it keeps, and recipes for counts, joins and
+//!   top-k.
+//! - [`search`]: the parts a search engine is built from, and how to
+//!   build one.
 //! - [`constraints`]: everything that can refuse a transaction.
 //! - [`tick`]: writes batched into one commit per tick.
 //! - [`codec`]: how keys and values are encoded, for types that do not
 //!   derive it.
-//! - [`guide`]: [`operators`](guide::operators) lists every combinator
-//!   with what it keeps and has recipes for counts, joins and top-k;
-//!   [`operating`](guide::operating) covers running a store;
-//!   [`search`](guide::search) builds a search engine.
+//!
+//! Running a store under an application (schema changes, memory,
+//! checkpoints, async) is covered by `docs/operating.md` in the
+//! repository.
 //!
 //! The storage engine, the dataflow runtime and the operators are the
 //! `bogkit-core` crate, which this one builds on and does not export.
@@ -151,16 +152,6 @@ pub use schema::Codec;
 
 pub mod constraints;
 
-/// Guides: pages of documentation with no items of their own.
-pub mod guide {
-    #[doc = include_str!("../docs/operators.md")]
-    pub mod operators {}
-    #[doc = include_str!("../docs/operating.md")]
-    pub mod operating {}
-    #[doc = include_str!("../docs/search.md")]
-    pub mod search {}
-}
-
 pub mod search;
 pub use search::preset::{SearchRead, SearchSlot, SearchView};
 
@@ -175,3 +166,8 @@ pub mod __private {
     };
     pub use crate::stream::build::Shared;
 }
+
+/// `docs/operating.md`'s examples, compiled and run as doctests.
+#[cfg(doctest)]
+#[doc = include_str!("../docs/operating.md")]
+mod operating_notes {}

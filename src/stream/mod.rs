@@ -6,6 +6,10 @@
 //! - [`Keyed<K, V>`]: `(K, V)` rows, at most one per key: a register.
 //!   [`Value<V>`] is the register with the one key `()`.
 //!
+#![doc = include_str!("operators.md")]
+//!
+//! # How the kinds are built
+//!
 //! The two keyed kinds are one type, [`Rows`], under a kind marker, so
 //! combinators that keep the kind are written once. `map` on a keyed or
 //! grouped stream maps the *value* and keeps the key; regrouping is

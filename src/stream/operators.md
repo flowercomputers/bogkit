@@ -2,8 +2,8 @@ The operators a view is built from, what each keeps, and recipes for
 the questions that come up first.
 
 A view is defined in [`Declare::declare`](crate::Declare::declare) as a
-chain of combinators over the schema's sources and other views. This
-page lists them by the kind of stream they apply to. The
+chain of combinators over the schema's sources and other views. They
+are listed here by the kind of stream they apply to. The
 [crate docs](crate) cover the struct, the sources and the read side.
 
 # The three kinds of stream
@@ -143,7 +143,7 @@ a `lookup` with `|k, _| *k`: that pays for a `(k, k)` index.
 
 A change on either side re-emits the rows it pairs with. A value that
 many rows join to is rewritten into all of them when it changes; see
-[the operating notes](crate::guide::operating#wide-rows-and-values-that-change-often).
+the operating notes (`docs/operating.md`, "Wide rows and values that change often").
 
 # Views
 

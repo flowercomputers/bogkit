@@ -15,7 +15,7 @@ BogKit is an ACID-compliant incremental data runtime.
 `cargo doc --open`, then:
 
 - `bogkit` (the crate root): declaring sources and views, and reading and writing them
-- `bogkit::guide::operators`: every combinator, what it keeps, and recipes (counts, left join, top-k, secondary keys, things that fall due)
-- `bogkit::guide::operating`: running a store (schema changes and renames, memory, checkpoints, async, read statistics, text search)
+- `bogkit::stream`: every combinator, what it keeps, and recipes (counts, left join, top-k, secondary keys, things that fall due)
+- `bogkit::search`: building a search engine from the parts
 
-The guides are `docs/*.md`; their examples run as tests under `cargo test --doc`.
+Running a store (schema changes and renames, memory, checkpoints, async, read statistics, text search) is covered in [docs/operating.md](./docs/operating.md); its examples run as tests under `cargo test --doc`.

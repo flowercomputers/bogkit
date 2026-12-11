@@ -2,7 +2,7 @@ Building a search engine from the parts: filters, ranges, text, sort,
 facets and pages over one numbering of your rows.
 
 [`SearchView`](crate::SearchView) is the short way to full-text search
-and nothing else. This page is for a query that mixes kinds: a text
+and nothing else. What follows is for a query that mixes kinds: a text
 query within a filter, sorted by a field, with counts down the side.
 Each of those is a small view of its own, they share one numbering of
 the rows, and a query is set algebra over what they give.
@@ -34,7 +34,7 @@ says so.
 # A doc space
 
 Indexes are fast when a row is a small number: a set of rows is then a
-bitmap and a field of every row an array. [`Docs`](crate::search::Docs) gives
+bitmap and a field of every row an array. [`Docs`] gives
 each key of a keyed stream such a number, a [`Doc<S>`](crate::search::Doc),
 for as long as the key is present, and hands a removed key's number to
 a later one, so the numbers stay as dense as the rows ever were.
@@ -152,7 +152,7 @@ through [`DocsRead::keys`](crate::search::DocsRead::keys).
 
 # Filters
 
-A [`SetIndex`](crate::search::SetIndex) keeps, for each value, the docs having
+A [`SetIndex`] keeps, for each value, the docs having
 it. The function you define it with gives a row's values: one, several
 (tags), or none. A doc is in a value's set once however often its row
 names the value.
@@ -172,7 +172,7 @@ and not once per request. Intersecting two sets costs their chunks, not
 their members.
 
 For values that sort usefully, the same index is a
-[`RangeIndex`](crate::search::RangeIndex): `range` unions the sets of the
+[`RangeIndex`]: `range` unions the sets of the
 values between two bounds. It keeps one set per distinct value, so
 index years, whole prices or a date's day, and round a continuous
 measure to a bucket first. A string index read over a range is a
@@ -180,7 +180,7 @@ prefix filter: `range("blu".to_string().."blv".to_string())`.
 
 # Combining
 
-Every index gives a [`Bitmap`](crate::search::Bitmap), and bitmaps combine
+Every index gives a [`Bitmap`], and bitmaps combine
 with `and`, `or`, `and_not` and [`Bitmap::union`](crate::search::Bitmap::union)
 into bitmaps. That is the whole of a filter query: intersect what the
 conditions give, smallest first if there are many.
@@ -188,18 +188,18 @@ conditions give, smallest first if there are many.
 Some sets are better not built. A common word's posting list, or the
 union of a hundred values, of which the query wants the first twenty
 docs that also pass a narrow filter. Those are read as a
-[`DocSet`](crate::search::DocSet): anything that can seek to the next doc at
+[`DocSet`]: anything that can seek to the next doc at
 or after a number. [`Bitmap::docs`](crate::search::Bitmap::docs) is one, so is
 a text index's cursor over a term, and so are the lazy
 [`and`](crate::search::DocSet::and), [`or`](crate::search::DocSet::or) and
 [`and_not`](crate::search::DocSet::and_not) of any two. An intersection of
-several ([`AndAll`](crate::search::AndAll)) is led by the one it estimates
+several ([`AndAll`]) is led by the one it estimates
 smallest. A source of docs of your own takes part by implementing the
 trait's two methods.
 
 # Sort, and a page
 
-A [`Column`](crate::search::Column) keeps a value per doc in blocks of
+A [`Column`] keeps a value per doc in blocks of
 consecutive docs. Reading a doc's value is an index into a decoded
 block the store shares, where reading it from the table would decode
 the whole row; a [cursor](crate::search::ColumnRead::cursor) holds the block
@@ -207,18 +207,18 @@ it last read, so the values of docs in order cost one read per 1024.
 
 Keep a column for each field a query sorts by, and for the fields a
 result row shows if rows are large. Then a page is a
-[`Collector`](crate::search::Collector) run over the docs that fit:
+[`Collector`] run over the docs that fit:
 
 | collector                                                                     | gives                                          |
 | ----------------------------------------------------------------------------- | ---------------------------------------------- |
 | [`TopBy::asc`](crate::search::TopBy::asc), [`desc`](crate::search::TopBy::desc), `.offset(n)` | a page ordered by a column                     |
-| [`Count`](crate::search::Count)                                                       | how many fit                                   |
-| [`Facet`](crate::search::Facet)                                                       | counts of a column's values among them         |
-| [`Span`](crate::search::Span)                                                         | a column's least and greatest value among them |
-| [`All`](crate::search::All)                                                           | the docs themselves                            |
-| [`TopScored`](crate::search::TopScored)                                               | the best by a [`Scorer`](crate::search::Scorer)        |
+| [`Count`]                                                       | how many fit                                   |
+| [`Facet`]                                                       | counts of a column's values among them         |
+| [`Span`]                                                         | a column's least and greatest value among them |
+| [`All`]                                                           | the docs themselves                            |
+| [`TopScored`]                                               | the best by a [`Scorer`]        |
 
-[`collect`](crate::search::collect) takes a tuple of collectors and runs them
+[`collect`] takes a tuple of collectors and runs them
 in one pass. `TopBy` keeps `offset + limit` entries however many docs
 fit, so the hundredth page costs more than the first but neither sorts
 the result. Docs without a value come last in either direction, and
@@ -239,7 +239,7 @@ is smaller:
   largest set down and stopping when no smaller one could place; it
   needs the index defined with
   [`define_ranked`](crate::search::SetSlot::define_ranked).
-- Doc by doc: the [`Facet`](crate::search::Facet) collector reads a column for
+- Doc by doc: the [`Facet`] collector reads a column for
   each doc that fits and tallies. Right when the result is small, and
   it shares the pass with the page and the count.
 
@@ -249,7 +249,7 @@ keep each condition's bitmap, and for each facet intersect the others.
 
 # Text
 
-A [`TextIndex`](crate::search::TextIndex) is postings over the same docs: for
+A [`TextIndex`] is postings over the same docs: for
 each term, the docs containing it and how often, with each doc's
 length, which is what BM25 needs. Its tokenizer is a type parameter.
 Being in the doc space is the point: a word is one more filter, and a
@@ -334,10 +334,10 @@ db.read(|r| -> bogkit::Result<()> {
 |---|---|
 | `term(t)`, `prefix(p)` | the docs with the term, or with any term starting so |
 | `matching(q)`, `matching_any(q)` | the docs with every term of a query, or any |
-| `cursor(t)` | a term's docs as a [`DocSet`](crate::search::DocSet), read as sought |
+| `cursor(t)` | a term's docs as a [`DocSet`], read as sought |
 | `search(q, k)` | the `k` best by BM25 |
 | `search_in(q, k, &filter)` | the `k` best among a filter's docs |
-| `scorer(q, params)` | BM25 as a [`Scorer`](crate::search::Scorer), for [`top_scored`](crate::search::top_scored) over any doc set |
+| `scorer(q, params)` | BM25 as a [`Scorer`], for [`top_scored`] over any doc set |
 | `complete(p, k)`, `terms_with_prefix(p)`, `doc_frequency(t)` | the term dictionary |
 
 Ranked reads skip what cannot place: postings carry, per block, the
@@ -350,7 +350,7 @@ best score so far is passed over unread.
 # Two granularities
 
 Filter on tracks, show albums. Two doc spaces, and a
-[`Link`](crate::search::Link) between them defined from `(child doc, parent
+[`Link`] between them defined from `(child doc, parent
 doc)` pairs: [`up`](crate::search::LinkRead::up) takes a set of children to
 the set of their parents, [`down`](crate::search::LinkRead::down) the other
 way.
