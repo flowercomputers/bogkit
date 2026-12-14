@@ -7,6 +7,17 @@ pub trait Tokenizer: Send + Sync + 'static {
     /// changes so a persisted index is rebuilt.
     const NAME: &'static str;
     fn tokenize(text: &str) -> Vec<String>;
+
+    /// A term, or the start of one, as the index would hold it: what a
+    /// prefix is matched as. By default the one term `term` tokenizes to,
+    /// and `term` as written when it is not exactly one.
+    fn normalize(term: &str) -> String {
+        let mut terms = Self::tokenize(term);
+        match terms.len() {
+            1 => terms.remove(0),
+            _ => term.to_string(),
+        }
+    }
 }
 
 /// Lowercase, split on anything that is not alphanumeric.

@@ -180,8 +180,9 @@ impl<'a, D: Data, Tok: Tokenizer> SearchRead<'a, D, Tok> {
     }
 
     /// Terms beginning with `prefix`, in term order, with their document
-    /// frequencies. Linear in the matching terms: never touches the
-    /// postings.
+    /// frequencies. The prefix is matched as the tokenizer
+    /// [normalizes](Tokenizer::normalize) it. Linear in the matching
+    /// terms: never touches the postings.
     pub fn terms_with_prefix(&self, prefix: &str) -> Result<Vec<(String, usize)>> {
         self.text.terms_with_prefix(prefix)
     }

@@ -615,9 +615,12 @@ impl<'a, S: 'static, Tok: Tokenizer> TextRead<'a, S, Tok> {
     }
 
     /// Terms beginning with `prefix`, in term order, with their document
-    /// frequencies. Linear in the matching terms: never touches the
-    /// postings.
+    /// frequencies. The prefix is matched as the tokenizer
+    /// [normalizes](Tokenizer::normalize) it, here and in
+    /// [`complete`](Self::complete) and [`prefix`](Self::prefix). Linear
+    /// in the matching terms: never touches the postings.
     pub fn terms_with_prefix(&self, prefix: &str) -> Result<Vec<(String, usize)>> {
+        let prefix = &*Tok::normalize(prefix);
         let mut all = Vec::new();
         let from = (Bound::Included(prefix.to_string()), Bound::Unbounded);
         scan(self.at, self.h.terms, from, false, |t, df| {
@@ -635,8 +638,7 @@ impl<'a, S: 'static, Tok: Tokenizer> TextRead<'a, S, Tok> {
     /// The `k` most common terms beginning with `prefix`, with their
     /// document frequencies, most common first.
     pub fn complete(&self, prefix: &str, k: usize) -> Result<Vec<(String, usize)>> {
-        let prefix = prefix.to_lowercase();
-        let mut terms = self.terms_with_prefix(&prefix)?;
+        let mut terms = self.terms_with_prefix(prefix)?;
         terms.sort_by(|(ta, da), (tb, db)| db.cmp(da).then_with(|| ta.cmp(tb)));
         terms.truncate(k);
         Ok(terms)
@@ -653,8 +655,7 @@ impl<'a, S: 'static, Tok: Tokenizer> TextRead<'a, S, Tok> {
     }
 
     /// The docs containing a term that begins with `prefix`: a search
-    /// bar's last, unfinished word. Taken as written; see
-    /// [`complete`](Self::complete) for lowercasing.
+    /// bar's last, unfinished word.
     pub fn prefix(&self, prefix: &str) -> Result<Bitmap<S>> {
         let mut all = Dense::new();
         for (term, _) in self.terms_with_prefix(prefix)? {

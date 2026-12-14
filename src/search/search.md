@@ -340,6 +340,10 @@ db.read(|r| -> bogkit::Result<()> {
 | `scorer(q, params)` | BM25 as a [`Scorer`], for [`top_scored`] over any doc set |
 | `complete(p, k)`, `terms_with_prefix(p)`, `doc_frequency(t)` | the term dictionary |
 
+A prefix is matched as the tokenizer writes its terms
+([`Tokenizer::normalize`](crate::search::Tokenizer::normalize)): with
+`Simple`, lowercased.
+
 Ranked reads skip what cannot place: postings carry, per block, the
 most a doc in it could score, and a block that cannot reach the `k`th
 best score so far is passed over unread.

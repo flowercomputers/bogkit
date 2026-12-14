@@ -202,6 +202,13 @@ fn tokenizer_is_a_type() {
     db.read(|r| {
         assert_eq!(r.search.doc_frequency("Blue").unwrap(), 1);
         assert_eq!(r.search.doc_frequency("blue").unwrap(), 0);
+        // a prefix is matched as this tokenizer writes it: case kept
+        assert_eq!(
+            r.search.complete("Bl", 5).unwrap(),
+            vec![("Blue".to_string(), 1)]
+        );
+        assert_eq!(r.search.complete("bl", 5).unwrap(), vec![]);
+        assert_eq!(r.search.terms_with_prefix("Tr").unwrap().len(), 1);
     });
 }
 
