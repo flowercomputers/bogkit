@@ -172,7 +172,8 @@ fn inverted_changes_undo_a_commit() {
         tx.inner.members.insert(2).map(drop)
     })
     .unwrap();
-    assert_ne!(state(&db), before);
+    let after = state(&db);
+    assert_ne!(after, before);
     let changes = WorldChanges::decode(&wire.try_recv().unwrap()).unwrap();
 
     db.write(|tx| tx.apply(&changes.clone().invert())).unwrap();
@@ -181,6 +182,7 @@ fn inverted_changes_undo_a_commit() {
     let undo = WorldChanges::decode(&wire.try_recv().unwrap()).unwrap();
     assert_eq!(undo.players.len(), 2);
     db.write(|tx| tx.apply(&undo.invert())).unwrap();
+    assert_eq!(state(&db), after, "undoing the undo redoes the change");
     db.write(|tx| tx.apply(&changes.invert())).unwrap();
     assert_eq!(state(&db), before);
 }

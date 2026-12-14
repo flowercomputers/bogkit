@@ -109,19 +109,25 @@ impl<S: Declare> Ticker<S> {
     pub fn tick(&self) -> Result<u64> {
         let mut state = self.lock();
         let units = std::mem::take(&mut *self.inbox.lock().unwrap_or_else(PoisonError::into_inner));
-        state.tick += 1;
-        let tick = state.tick;
+        // a tick that does not commit did not happen: its number is reused
+        let tick = state.tick + 1;
         let mut outcomes = Vec::with_capacity(units.len());
+        let mut units = units.into_iter();
         let committed = self.db.write(|tx| {
             for system in &mut state.systems {
                 system(tx, tick)?;
             }
-            for (unit, done) in units {
+            for (unit, done) in &mut units {
                 let outcome = S::attempt(tx, unit);
                 outcomes.push((done, outcome));
             }
             Ok(())
         });
+        // units a failed system kept from running still hear of it
+        outcomes.extend(units.map(|(_, done)| (done, Ok(()))));
+        if committed.is_ok() {
+            state.tick = tick;
+        }
         for (done, outcome) in outcomes {
             if let Some(done) = done {
                 done(match &committed {

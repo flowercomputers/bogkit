@@ -1045,21 +1045,35 @@ impl<T: Codec> Codec for std::cmp::Reverse<T> {
 /// byte reverses the comparison, whatever follows in a composite key.
 impl<T: OrderedCodec> OrderedCodec for std::cmp::Reverse<T> {
     fn encode_ordered(&self, out: &mut Vec<u8>) {
-        let mut inner = Vec::with_capacity(self.0.encode_ordered_size());
-        self.0.encode_ordered(&mut inner);
-        for byte in &mut inner {
+        let start = out.len();
+        self.0.encode_ordered(out);
+        for byte in &mut out[start..] {
             *byte = !*byte;
         }
-        out.extend_from_slice(&inner);
     }
     fn decode_ordered(b: &mut &[u8]) -> Result<Self> {
         Self::decode_ordered_in(b, Trust::CHECKED)
     }
     fn decode_ordered_in(b: &mut &[u8], trust: Trust) -> Result<Self> {
         // T's decoder reads plain bytes and stops where its encoding
-        // ends, so un-complement what follows and advance by what it took
-        let plain: Vec<u8> = b.iter().map(|byte| !byte).collect();
-        let mut rest = &plain[..];
+        // ends, so un-complement what follows and advance by what it took.
+        // What follows is the rest of a key, nearly always short enough
+        // to un-complement on the stack
+        let mut short = [0u8; 64];
+        let long: Vec<u8>;
+        let plain: &[u8] = match short.get_mut(..b.len()) {
+            Some(plain) => {
+                for (to, from) in plain.iter_mut().zip(b.iter()) {
+                    *to = !from;
+                }
+                plain
+            }
+            None => {
+                long = b.iter().map(|byte| !byte).collect();
+                &long
+            }
+        };
+        let mut rest = plain;
         let v = T::decode_ordered_in(&mut rest, trust)?;
         *b = &b[plain.len() - rest.len()..];
         Ok(std::cmp::Reverse(v))
@@ -1121,6 +1135,16 @@ mod reverse_tests {
             .unwrap(),
             Reverse(7)
         );
+
+        // longer than what is un-complemented on the stack, on both sides
+        // of the reversed field
+        for len in [0, 30, 64, 65, 300] {
+            let key = (Reverse("r".repeat(len)), "t".repeat(len));
+            assert_eq!(
+                decode_all_ordered::<(Reverse<String>, String)>(&ordered(&key)).unwrap(),
+                key
+            );
+        }
     }
 }
 

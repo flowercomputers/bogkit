@@ -18,6 +18,7 @@
 
 use std::{
     io::{BufRead, BufReader, Write as _},
+    os::unix::process::ExitStatusExt as _,
     path::Path,
     process::{Command, Stdio},
     sync::{
@@ -90,11 +91,15 @@ fn main() {
     let dir = std::env::temp_dir().join(format!("bogkit-crash-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let exe = std::env::current_exe().unwrap();
-    let mut seed = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap()
-        .subsec_nanos() as u64
-        | 1;
+    // a failure names its seed; BOGKIT_CRASH_SEED replays the kill timings
+    let mut seed = match std::env::var("BOGKIT_CRASH_SEED") {
+        Ok(seed) => seed.parse().expect("BOGKIT_CRASH_SEED is a u64"),
+        Err(_) => SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .subsec_nanos() as u64,
+    } | 1;
+    eprintln!("seed {seed} (BOGKIT_CRASH_SEED={seed} to replay)");
     let mut prev_committed = 0u64;
 
     for round in 0..ROUNDS {
@@ -126,7 +131,13 @@ fn main() {
         seed ^= seed << 17;
         std::thread::sleep(Duration::from_millis(20 + seed % 130));
         victim.kill().expect("kill child");
-        victim.wait().expect("wait child");
+        let status = victim.wait().expect("wait child");
+        // a child that died on its own (a panic, say) was not crash-tested
+        assert_eq!(
+            status.signal(),
+            Some(9),
+            "round {round}: the child was not running when killed: {status}"
+        );
         reader.join().unwrap();
         let last_acked = acked.load(Ordering::SeqCst);
 
@@ -179,5 +190,9 @@ fn main() {
             }
         );
     }
+    assert!(
+        prev_committed > 0,
+        "no round committed anything: nothing was tested"
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }

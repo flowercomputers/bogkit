@@ -71,3 +71,36 @@ fn a_tick_is_one_commit_and_bad_units_fail_alone() {
     assert_eq!(commits.lock().unwrap().last(), Some(&(2, 0, Some(2))));
     assert_eq!(ticker.last_tick(), 2);
 }
+
+#[test]
+fn a_tick_that_fails_is_not_counted() {
+    let ticker = Ticker::new(Bank::memory().build().unwrap(), 0);
+    let fail = Arc::new(Mutex::new(false));
+    let failing = fail.clone();
+    ticker.system(move |tx, tick| {
+        if *failing.lock().unwrap() {
+            return Err(bogkit::Error::InvalidOption("the system failed"));
+        }
+        tx.clock.set(tick)
+    });
+
+    assert_eq!(ticker.tick().unwrap(), 1);
+    *fail.lock().unwrap() = true;
+    let outcome = Arc::new(Mutex::new(None));
+    let seen = outcome.clone();
+    ticker.submit_then(
+        |tx| tx.transfers.push((0, 1, 5)).map(drop),
+        move |r| *seen.lock().unwrap() = Some(r.is_ok()),
+    );
+    assert!(ticker.tick().is_err());
+    assert_eq!(*outcome.lock().unwrap(), Some(false));
+    assert_eq!(ticker.last_tick(), 1, "the failed tick did not happen");
+
+    // the next tick takes the number the failed one would have had, so
+    // tick numbers stay in step with what committed
+    *fail.lock().unwrap() = false;
+    assert_eq!(ticker.tick().unwrap(), 2);
+    ticker
+        .db()
+        .read(|r| assert_eq!(r.clock.get().unwrap(), Some(2)));
+}
