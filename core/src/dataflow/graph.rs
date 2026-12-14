@@ -1,5 +1,5 @@
 use crate::{
-    dataflow::state::{Declare, Delivered, Filtered, KeyedState, Mapped, State, Stored},
+    dataflow::state::{Declare, Delivered, FilterMapped, KeyedState, State, Stored, ValueMap},
     dataflow::{Bag, Binary, Buffer, Nary, Node, Register, Unary},
     error::Result,
     store::StoreBuilder,
@@ -482,31 +482,47 @@ impl OpDag {
         self.nary(inputs, op)
     }
 
-    /// A view of a register with every value mapped by `f`. Stores
-    /// nothing: its children read its state through `f`.
-    pub fn map_values<S, W>(
+    /// A view of a register with every value mapped by `f`, dropping
+    /// those it maps to `None`. Stores nothing: its children read its
+    /// state through `f`.
+    pub fn filter_map_values<S, W>(
         &mut self,
         input: NodeRef<S::Delta, S>,
-        f: impl Fn(&S::Value) -> W + Send + Sync + 'static,
-    ) -> NodeRef<Register<S::Key, Mergeless<W>>, Mapped<S, W>>
+        f: impl Fn(&S::Key, &S::Value) -> Option<W> + Send + Sync + 'static,
+    ) -> NodeRef<Register<S::Key, Mergeless<W>>, FilterMapped<S, W>>
     where
         S: KeyedState,
         W: Clone + PartialEq + Send + 'static,
     {
-        self.unary_with(input, |parent| MapValues::new(parent, Arc::new(f)))
+        self.unary_with(input, |parent| FilterMapValues::new(parent, Arc::new(f)))
     }
 
-    /// A view of a register keeping only the values `p` accepts.
+    /// [`filter_map_values`](Self::filter_map_values), keeping every
+    /// value.
+    pub fn map_values<S, W>(
+        &mut self,
+        input: NodeRef<S::Delta, S>,
+        f: impl Fn(&S::Value) -> W + Send + Sync + 'static,
+    ) -> NodeRef<Register<S::Key, Mergeless<W>>, FilterMapped<S, W>>
+    where
+        S: KeyedState,
+        W: Clone + PartialEq + Send + 'static,
+    {
+        self.filter_map_values(input, move |_, v| Some(f(v)))
+    }
+
+    /// [`filter_map_values`](Self::filter_map_values), keeping the
+    /// values `p` accepts as they are.
     pub fn filter_values<S>(
         &mut self,
         input: NodeRef<S::Delta, S>,
         p: impl Fn(&S::Value) -> bool + Send + Sync + 'static,
-    ) -> NodeRef<Register<S::Key, Mergeless<S::Value>>, Filtered<S>>
+    ) -> NodeRef<Register<S::Key, Mergeless<S::Value>>, FilterMapped<S, S::Value>>
     where
         S: KeyedState,
         S::Value: PartialEq,
     {
-        self.unary_with(input, |parent| FilterValues::new(parent, Arc::new(p)))
+        self.filter_map_values(input, move |_, v| p(v).then(|| v.clone()))
     }
 
     /// The state handle of `r`'s node, as children read it.
@@ -814,29 +830,31 @@ impl<N: Nary> Node for NaryNode<N> {
     }
 }
 
-/// The node behind [`OpDag::map_values`].
-struct MapValues<S: State, W> {
-    view: Mapped<S, W>,
-    f: Arc<dyn Fn(&S::Value) -> W + Send + Sync>,
+/// The node behind [`OpDag::filter_map_values`]: its parent's changes,
+/// each one's old and new values mapped. Its state is a
+/// [`FilterMapped`] over the parent's.
+pub struct FilterMapValues<S: State, W> {
+    view: FilterMapped<S, W>,
+    f: ValueMap<S::Key, S::Value, W>,
 }
 
-impl<S: State, W> MapValues<S, W> {
-    fn new(parent: S, f: Arc<dyn Fn(&S::Value) -> W + Send + Sync>) -> Self {
-        MapValues {
-            view: Mapped::new(parent, f.clone()),
+impl<S: State, W> FilterMapValues<S, W> {
+    pub fn new(parent: S, f: ValueMap<S::Key, S::Value, W>) -> Self {
+        FilterMapValues {
+            view: FilterMapped::new(parent, f.clone()),
             f,
         }
     }
 }
 
-impl<S, W> Unary for MapValues<S, W>
+impl<S, W> Unary for FilterMapValues<S, W>
 where
     S: KeyedState,
     W: Clone + PartialEq + Send + 'static,
 {
     type Takes = S::Delta;
     type Gives = Register<S::Key, Mergeless<W>>;
-    type State = Mapped<S, W>;
+    type State = FilterMapped<S, W>;
 
     fn state(&self) -> Self::State {
         self.view.clone()
@@ -844,63 +862,12 @@ where
 
     fn eval(&mut self, _: &mut WriteTx, batch: &S::Delta, out: &mut Self::Gives) {
         S::changes(batch, &mut |k, old, new| {
-            let (old, new) = (old.map(|v| (self.f)(v)), new.map(|v| (self.f)(v)));
-            if let Some(c) = change(old, new) {
+            let old = old.and_then(|v| (self.f)(k, v));
+            let new = new.and_then(|v| (self.f)(k, v));
+            if let Some(c) = Change::between(old, new) {
                 out.absorb_one(k.clone(), c);
             }
         });
-    }
-}
-
-/// The node behind [`OpDag::filter_values`].
-struct FilterValues<S: State> {
-    view: Filtered<S>,
-    p: Arc<dyn Fn(&S::Value) -> bool + Send + Sync>,
-}
-
-impl<S: State> FilterValues<S> {
-    fn new(parent: S, p: Arc<dyn Fn(&S::Value) -> bool + Send + Sync>) -> Self {
-        FilterValues {
-            view: Filtered::new(parent, p.clone()),
-            p,
-        }
-    }
-}
-
-impl<S> Unary for FilterValues<S>
-where
-    S: KeyedState,
-    S::Value: PartialEq,
-{
-    type Takes = S::Delta;
-    type Gives = Register<S::Key, Mergeless<S::Value>>;
-    type State = Filtered<S>;
-
-    fn state(&self) -> Self::State {
-        self.view.clone()
-    }
-
-    fn eval(&mut self, _: &mut WriteTx, batch: &S::Delta, out: &mut Self::Gives) {
-        S::changes(batch, &mut |k, old, new| {
-            let keep = |v: Option<&S::Value>| v.filter(|v| (self.p)(v)).cloned();
-            if let Some(c) = change(keep(old), keep(new)) {
-                out.absorb_one(k.clone(), c);
-            }
-        });
-    }
-}
-
-/// The change from `old` to `new`, if they differ.
-fn change<T: Clone + PartialEq + Send + 'static>(
-    old: Option<T>,
-    new: Option<T>,
-) -> Option<Change<Mergeless<T>>> {
-    match (old, new) {
-        (None, None) => None,
-        (Some(o), Some(n)) if o == n => None,
-        (None, Some(n)) => Some(Change::Insert(n)),
-        (Some(o), None) => Some(Change::Delete(o)),
-        (Some(o), Some(n)) => Some(Change::Replace(o, n)),
     }
 }
 

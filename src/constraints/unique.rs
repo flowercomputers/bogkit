@@ -70,12 +70,8 @@ where
             };
             let mut ks = tx.keyspace(self.output);
             let old = ks.get(k)?.map(|o| o.into_owned());
-            let change = match (old, new) {
-                (None, None) => continue,
-                (Some(o), Some(n)) if o == n => continue,
-                (None, Some(n)) => Change::Insert(n),
-                (Some(o), None) => Change::Delete(o),
-                (Some(o), Some(n)) => Change::Replace(o, n),
+            let Some(change) = Change::between(old, new) else {
+                continue;
             };
             ks.absorb(k.clone(), change.clone())?;
             out.absorb_one(k.clone(), change);

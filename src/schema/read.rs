@@ -234,7 +234,7 @@ where
 /// that stores nothing.
 pub(crate) struct FilterMappedReader<K, V, W> {
     parent: Arc<dyn KeyedReader<K, V>>,
-    f: crate::stream::dynstate::ValueMap<K, V, W>,
+    f: crate::dataflow::state::ValueMap<K, V, W>,
     /// What this reader's values are kept under where the store keeps
     /// them: its own number in the process.
     lens: u32,
@@ -243,7 +243,7 @@ pub(crate) struct FilterMappedReader<K, V, W> {
 impl<K, V, W> FilterMappedReader<K, V, W> {
     pub(crate) fn new(
         parent: Arc<dyn KeyedReader<K, V>>,
-        f: crate::stream::dynstate::ValueMap<K, V, W>,
+        f: crate::dataflow::state::ValueMap<K, V, W>,
     ) -> Self {
         static LENSES: AtomicU32 = AtomicU32::new(1);
         let lens = LENSES.fetch_add(1, Ordering::Relaxed);
@@ -253,7 +253,7 @@ impl<K, V, W> FilterMappedReader<K, V, W> {
 
 struct FilterMappedSeek<'s, K, V, W> {
     inner: Box<dyn Seeker<K, V> + 's>,
-    f: crate::stream::dynstate::ValueMap<K, V, W>,
+    f: crate::dataflow::state::ValueMap<K, V, W>,
 }
 
 impl<K, V, W> Seeker<K, W> for FilterMappedSeek<'_, K, V, W> {

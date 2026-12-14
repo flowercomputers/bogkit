@@ -1,13 +1,17 @@
-//! Constraints as operators: [`Check`] over a table's changes, [`Reject`]
-//! over rows. A violation fails the transaction.
+//! Constraints as operators: [`Check`] over a register's changes,
+//! [`CheckRows`] and [`Reject`] over rows. A violation fails the
+//! transaction.
 
-use std::{error::Error as StdError, marker::PhantomData};
+use std::{error::Error as StdError, marker::PhantomData, sync::Arc};
 
 use crate::{
     dataflow::{Bag, Nary, Register},
     store::merge::*,
     store::txn::WriteTx,
 };
+
+/// The error a constraint refuses a transaction with, shared.
+pub type Refusal = Arc<dyn StdError + Send + Sync>;
 
 /// Rejects the tx when a value its input view is left holding fails
 /// `check`. Only the values an epoch ends with are checked, so a tx that
@@ -16,22 +20,29 @@ use crate::{
 /// A rebuild of derived state is not checked: it replays rows that were
 /// accepted when written, in chunks whose intermediate states they may
 /// never have passed through.
-pub struct Check<K, M, F>(F, PhantomData<fn() -> (K, M)>);
+pub struct Check<K, M: Merge>(Box<dyn Fn(&K, &M::Value) -> Result<(), Refusal> + Send>);
 
-impl<K, M, F> Check<K, M, F> {
-    pub fn new(check: F) -> Self {
-        Check(check, PhantomData)
+impl<K, M: Merge> Check<K, M> {
+    pub fn new<E>(check: impl Fn(&K, &M::Value) -> Result<(), E> + Send + 'static) -> Self
+    where
+        E: StdError + Send + Sync + 'static,
+    {
+        Self::shared(move |k, v| check(k, v).map_err(|e| Arc::new(e) as Refusal))
+    }
+
+    /// [`new`](Self::new), with `check`'s error already shared: it
+    /// refuses the transaction as it is, not wrapped again.
+    pub fn shared(check: impl Fn(&K, &M::Value) -> Result<(), Refusal> + Send + 'static) -> Self {
+        Check(Box::new(check))
     }
 }
 
-impl<K, M, F, E> Nary for Check<K, M, F>
+impl<K, M> Nary for Check<K, M>
 where
     K: Ord + Send + 'static,
     M: Merge + Send,
     M::Value: Send,
     M::Diff: Send,
-    F: Fn(&K, &M::Value) -> Result<(), E> + Send,
-    E: std::error::Error + Send + Sync + 'static,
 {
     type Takes = Register<K, M>;
     type Gives = Bag<()>;
@@ -48,7 +59,49 @@ where
                 if let Some(v) = change.new_value()
                     && let Err(e) = (self.0)(k, v)
                 {
-                    tx.reject(e);
+                    tx.reject_with(e);
+                    return;
+                }
+            }
+        }
+    }
+}
+
+/// [`Check`] over rows: rejects the tx when a row that arrives, at a
+/// positive multiplicity, fails `check`. A rebuild is not checked.
+pub struct CheckRows<T>(Box<dyn Fn(&T) -> Result<(), Refusal> + Send>);
+
+impl<T> CheckRows<T> {
+    pub fn new<E>(check: impl Fn(&T) -> Result<(), E> + Send + 'static) -> Self
+    where
+        E: StdError + Send + Sync + 'static,
+    {
+        Self::shared(move |t| check(t).map_err(|e| Arc::new(e) as Refusal))
+    }
+
+    /// [`new`](Self::new), with `check`'s error already shared.
+    pub fn shared(check: impl Fn(&T) -> Result<(), Refusal> + Send + 'static) -> Self {
+        CheckRows(Box::new(check))
+    }
+}
+
+impl<T: Ord + Send + 'static> Nary for CheckRows<T> {
+    type Takes = Bag<T>;
+    type Gives = Bag<()>;
+    type State = ();
+
+    fn state(&self) {}
+
+    fn eval(&mut self, tx: &mut WriteTx, batches: &[&Bag<T>], _: &mut Bag<()>) {
+        if tx.rebuilding() {
+            return;
+        }
+        for b in batches {
+            for (t, d) in b.diffs() {
+                if d > 0
+                    && let Err(e) = (self.0)(t)
+                {
+                    tx.reject_with(e);
                     return;
                 }
             }

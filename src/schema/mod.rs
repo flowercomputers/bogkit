@@ -76,18 +76,8 @@ impl<'a> TxCell<'a> {
     /// [`DbTx::attempt`], with `f` free to borrow the transaction.
     pub fn attempt<R>(&self, f: impl FnOnce() -> crate::Result<R>) -> crate::Result<R> {
         self.borrow_mut().savepoint();
-        let r = f().and_then(|r| self.borrow_mut().run().map(|()| r));
-        let mut tx = self.borrow_mut();
-        match r {
-            Ok(r) => {
-                tx.release();
-                Ok(r)
-            }
-            Err(e) => {
-                tx.rollback()?;
-                Err(e)
-            }
-        }
+        let r = f();
+        self.borrow_mut().end_attempt(r)
     }
 }
 

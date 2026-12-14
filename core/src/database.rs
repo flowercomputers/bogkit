@@ -451,7 +451,17 @@ impl<'t> DbTx<'t> {
     /// returned, and the transaction carries on as if `f` never ran.
     pub fn attempt<R>(&mut self, f: impl FnOnce(&mut Self) -> Result<R>) -> Result<R> {
         self.savepoint();
-        match f(self).and_then(|r| self.run().map(|()| r)) {
+        let r = f(self);
+        self.end_attempt(r)
+    }
+
+    /// The second half of [`attempt`](Self::attempt), for a caller that
+    /// cannot lend the transaction to a closure: after
+    /// [`savepoint`](Self::savepoint) and the unit's writes, which gave
+    /// `r`, run the graph and release the savepoint, or roll back to it
+    /// if either failed.
+    pub fn end_attempt<R>(&mut self, r: Result<R>) -> Result<R> {
+        match r.and_then(|r| self.run().map(|()| r)) {
             Ok(r) => {
                 self.release();
                 Ok(r)

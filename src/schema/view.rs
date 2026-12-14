@@ -13,11 +13,10 @@ use std::{
 
 use crate::{
     dataflow::state::Edge,
-    dataflow::{Bag, Nary, Register},
     ops::IndexBy,
-    ops::{Arrange, Materialize},
+    ops::{Arrange, Check, CheckRows, Materialize},
     store::merge::Mergeless,
-    store::txn::{KeyspaceId, WriteTx},
+    store::txn::KeyspaceId,
 };
 
 use super::{
@@ -90,7 +89,7 @@ impl<K: Data, V: Data> SlotCore<K, V> {
         if guards.is_empty() {
             return;
         }
-        let guards = Guards(guards);
+        let check = move |k: &K, v: &V| guards.iter().try_for_each(|guard| guard(k, v));
         // a register's changes say what arrived without a flattened copy
         if let Some(KeyedOrigin {
             kind: OriginKind::Register { changes, .. },
@@ -99,87 +98,14 @@ impl<K: Data, V: Data> SlotCore<K, V> {
         {
             let mut b = self.build.borrow_mut();
             let changes = changes.get(&mut b.graph);
-            b.graph.nary(&[changes], GuardChanges(guards));
+            b.graph
+                .nary(&[changes], Check::<K, Mergeless<V>>::shared(check));
         } else {
             let inputs = head.inputs();
-            self.build
-                .borrow_mut()
-                .graph
-                .nary(&inputs, GuardRows(guards));
-        }
-    }
-}
-
-/// A view's guards, run over each row that arrives.
-struct Guards<K, V>(Vec<Guard<K, V>>);
-
-impl<K, V> Guards<K, V> {
-    fn check(&self, tx: &WriteTx, k: &K, v: &V) -> bool {
-        for guard in &self.0 {
-            if let Err(e) = guard(k, v) {
-                tx.reject_with(e);
-                return false;
-            }
-        }
-        true
-    }
-}
-
-/// Rejects the tx when a row arriving at a view fails a guard.
-struct GuardRows<K, V>(Guards<K, V>);
-
-impl<K, V> Nary for GuardRows<K, V>
-where
-    K: Ord + Send + 'static,
-    V: Ord + Send + 'static,
-{
-    type Takes = Bag<(K, V)>;
-    type Gives = Bag<()>;
-    type State = ();
-
-    fn state(&self) {}
-
-    fn eval(&mut self, tx: &mut WriteTx, batches: &[&Bag<(K, V)>], _: &mut Bag<()>) {
-        // a rebuild replays rows accepted when they were written
-        if tx.rebuilding() {
-            return;
-        }
-        for b in batches {
-            for ((k, v), d) in b.diffs() {
-                if d > 0 && !self.0.check(tx, k, v) {
-                    return;
-                }
-            }
-        }
-    }
-}
-
-/// [`GuardRows`] over a register's changes: each key's new value.
-struct GuardChanges<K, V>(Guards<K, V>);
-
-impl<K, V> Nary for GuardChanges<K, V>
-where
-    K: Ord + Send + 'static,
-    V: Clone + Send + 'static,
-{
-    type Takes = Register<K, Mergeless<V>>;
-    type Gives = Bag<()>;
-    type State = ();
-
-    fn state(&self) {}
-
-    fn eval(&mut self, tx: &mut WriteTx, batches: &[&Register<K, Mergeless<V>>], _: &mut Bag<()>) {
-        if tx.rebuilding() {
-            return;
-        }
-        for b in batches {
-            for (k, change) in b.iter() {
-                if let Some(v) = change.new_value()
-                    && !self.0.check(tx, k, v)
-                {
-                    return;
-                }
-            }
+            self.build.borrow_mut().graph.nary(
+                &inputs,
+                CheckRows::shared(move |(k, v): &(K, V)| check(k, v)),
+            );
         }
     }
 }
@@ -517,11 +443,4 @@ impl<V: Data> ViewDecl for ValueView<V> {
     fn read<'a>(h: &'a Self::Handle, at: At<'a>) -> Self::Read<'a> {
         ValueRead::new(Read::new(&*h.map.reader, at))
     }
-}
-
-#[allow(dead_code)]
-fn _uses<K: Data, V: Data>(
-    r: &Register<K, crate::store::merge::Mergeless<V>>,
-) -> &Register<K, crate::store::merge::Mergeless<V>> {
-    r
 }

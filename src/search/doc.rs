@@ -361,12 +361,8 @@ impl<S: 'static, K: Data, V: Data> Nary for IdChanges<S, K, V> {
                     false => old = Some(doc),
                 }
             }
-            let change = match (old, new) {
-                (Some(o), Some(n)) if o == n => continue,
-                (Some(o), Some(n)) => Change::Replace(o, n),
-                (None, Some(n)) => Change::Insert(n),
-                (Some(o), None) => Change::Delete(o),
-                (None, None) => continue,
+            let Some(change) = Change::between(old, new) else {
+                continue;
             };
             out.absorb_one(k.clone(), change);
         }

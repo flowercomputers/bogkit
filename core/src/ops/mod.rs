@@ -45,7 +45,7 @@ mod sum;
 pub use aggregate::{Aggregate, ReduceMany, Take};
 pub use arranged::{Arrange, CountRows, Key};
 pub use arranged::{Groups, arrange, dirty_keys_into, multiply, read_group};
-pub use check::{Check, Reject};
+pub use check::{Check, CheckRows, Refusal, Reject};
 pub use concat::Minus;
 pub use distinct::{Distinct, DistinctCounts, DistinctRows, Distinctly};
 pub use foreign_key::ForeignKey;

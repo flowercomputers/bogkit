@@ -13,6 +13,6 @@ mod fused;
 pub use fused::{Emit, FusedLinears, Ident, Then};
 
 pub mod graph;
-pub use graph::{DEFAULT_GRAPH_RETAIN, Fingerprint, NodeRef, OpDag};
+pub use graph::{DEFAULT_GRAPH_RETAIN, FilterMapValues, Fingerprint, NodeRef, OpDag};
 
 pub mod state;

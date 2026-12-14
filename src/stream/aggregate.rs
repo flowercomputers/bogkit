@@ -15,23 +15,19 @@ where
     where
         F: FnMut(&K, &[(V, Delta)]) -> O + Send + 'static,
     {
-        self.aggregated("aggregate", f, Take::Whole)
+        self.aggregated("aggregate", |state, id| {
+            crate::ops::aggregate::aggregate(state, id, f)
+        })
     }
 
     /// The least value of each key.
     pub fn min(&self) -> Keyed<K, V> {
-        fn least<K, V: Clone>(_: &K, vals: &[(V, Delta)]) -> V {
-            vals[0].0.clone()
-        }
-        self.aggregated("min", least::<K, V>, Take::First(1))
+        self.aggregated("min", crate::ops::aggregate::min)
     }
 
     /// The greatest value of each key.
     pub fn max(&self) -> Keyed<K, V> {
-        fn greatest<K, V: Clone>(_: &K, vals: &[(V, Delta)]) -> V {
-            vals[vals.len() - 1].0.clone()
-        }
-        self.aggregated("max", greatest::<K, V>, Take::Last(1))
+        self.aggregated("max", crate::ops::aggregate::max)
     }
 
     /// The value of each key that `f` ranks least, `f` seeing each
@@ -48,7 +44,7 @@ where
             let best = vals.iter().min_by_key(|(v, d)| f(v, *d));
             best.expect("a group has a row").0.clone()
         };
-        self.aggregated("min_by_key", logic, Take::Whole)
+        self.aggregated("min_by_key", |state, id| Aggregate::new(state, id, logic))
     }
 
     /// The value of each key that `f` ranks greatest; of several ranked
@@ -62,7 +58,7 @@ where
             let best = vals.iter().max_by_key(|(v, d)| f(v, *d));
             best.expect("a group has a row").0.clone()
         };
-        self.aggregated("max_by_key", logic, Take::Whole)
+        self.aggregated("max_by_key", |state, id| Aggregate::new(state, id, logic))
     }
 
     /// The `n` distinct values of each key that `f` ranks greatest,
@@ -80,10 +76,19 @@ where
             ranked.truncate(n);
             ranked.into_iter().map(|(_, v)| v.clone()).collect()
         };
-        self.aggregated("top_by", logic, Take::Whole)
+        self.aggregated("top_by", |state, id| Aggregate::new(state, id, logic))
     }
 
-    pub(crate) fn aggregated<O: Data, F>(&self, kind: &str, logic: F, take: Take) -> Keyed<K, O>
+    /// One value per key, kept by the [`Aggregate`] `make` builds over
+    /// this stream's arranged state.
+    fn aggregated<O: Data, F>(
+        &self,
+        kind: &str,
+        make: impl FnOnce(
+            DynState<K, V>,
+            KeyspaceId<K, Mergeless<O>>,
+        ) -> Aggregate<DynState<K, V>, O, F>,
+    ) -> Keyed<K, O>
     where
         F: FnMut(&K, &[(V, Delta)]) -> O + Send + 'static,
     {
@@ -91,9 +96,7 @@ where
         let (input, state) = arranged(self, &format!("{name}.state"));
         let mut b = self.flow.build.borrow_mut();
         let id: KeyspaceId<K, Mergeless<O>> = b.id(&name);
-        let node = b
-            .graph
-            .nary(&[input], Aggregate::new(state, id, logic).reading(take));
+        let node = b.graph.nary(&[input], make(state, id));
         drop(b);
         Rows::at_stored(id, node.rows(), self.flow.build.clone(), name.into())
     }
@@ -105,20 +108,23 @@ where
     where
         F: FnMut(&K, &[(V, Delta)], &mut Vec<(O, Delta)>) + Send + 'static,
     {
-        self.reduced("reduce", f, Take::Whole)
+        self.reduced("reduce", |state, id| ReduceMany::new(state, id, f))
     }
 
     /// The `k` greatest distinct values of each key, each once.
     pub fn top_k(&self, k: usize) -> Grouped<K, V> {
-        let logic = move |_: &K, vals: &[(V, Delta)], out: &mut Vec<(V, Delta)>| {
-            for (v, _) in vals.iter().rev().take(k) {
-                out.push((v.clone(), 1));
-            }
-        };
-        self.reduced("top_k", logic, Take::Last(k))
+        self.reduced("top_k", |state, id| {
+            crate::ops::aggregate::top_k(state, id, k)
+        })
     }
 
-    pub(crate) fn reduced<O: Data, F>(&self, kind: &str, logic: F, take: Take) -> Grouped<K, O>
+    /// Any number of values per key, kept by the [`ReduceMany`] `make`
+    /// builds over this stream's arranged state.
+    fn reduced<O: Data, F>(
+        &self,
+        kind: &str,
+        make: impl FnOnce(DynState<K, V>, Arrangement<K, O>) -> ReduceMany<DynState<K, V>, O, F>,
+    ) -> Grouped<K, O>
     where
         F: FnMut(&K, &[(V, Delta)], &mut Vec<(O, Delta)>) + Send + 'static,
     {
@@ -126,9 +132,7 @@ where
         let (input, state) = arranged(self, &format!("{name}.state"));
         let mut b = self.flow.build.borrow_mut();
         let id: Arrangement<K, O> = b.id(&name);
-        let node = b
-            .graph
-            .nary(&[input], ReduceMany::new(state, id, logic).reading(take));
+        let node = b.graph.nary(&[input], make(state, id));
         drop(b);
         let origin = KeyedOrigin::arranged(id, None);
         Rows::rooted(

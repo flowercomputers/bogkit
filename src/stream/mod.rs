@@ -79,7 +79,11 @@ pub(crate) mod prelude {
     pub(crate) use std::sync::Arc;
 }
 
-use dynstate::{DynKeyed, DynState, FilterMapValues, FilterMapped, ValueMap};
+use crate::dataflow::{
+    FilterMapValues,
+    state::{FilterMapped, ValueMap},
+};
+use dynstate::{DynKeyed, DynState};
 
 /// What a stream can carry: ordered, encodable, and sendable. Keys and
 /// values alike.
@@ -489,14 +493,12 @@ impl<K: Data, V: Data> KeyedOrigin<K, V> {
         else {
             return None;
         };
-        let mapped = DynKeyed::new(FilterMapped {
-            parent: keyed.clone(),
-            f: f.clone(),
-        });
-        let (parent, f2) = (changes.clone(), f.clone());
+        let mapped = DynKeyed::new(FilterMapped::new(keyed.clone(), f.clone()));
+        let (parent, state, f2) = (changes.clone(), keyed.clone(), f.clone());
         let changes = Changes::lazy(move |g| {
             let input = parent.get(g);
-            g.unary(input, FilterMapValues { f: f2.clone() })
+            g.unary(input, FilterMapValues::new(state.clone(), f2.clone()))
+                .rows()
         });
         let reader = reader.clone().map(|reader| {
             Arc::new(FilterMappedReader::new(reader, f)) as Arc<dyn KeyedReader<K, W>>

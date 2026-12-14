@@ -121,7 +121,7 @@ pub trait KeyedState: State {
 }
 
 /// Rows of a register's changes: the old value leaves, the new arrives.
-fn register_rows<K, M: Merge>(delta: &Register<K, M>, f: &mut dyn FnMut(&K, &M::Value, Delta))
+pub fn register_rows<K, M: Merge>(delta: &Register<K, M>, f: &mut dyn FnMut(&K, &M::Value, Delta))
 where
     K: Ord,
 {
@@ -135,7 +135,8 @@ where
     }
 }
 
-fn register_changes<K: Ord, M: Merge>(
+/// Each change of a register's delta, as the key's value before and after.
+pub fn register_changes<K: Ord, M: Merge>(
     delta: &Register<K, M>,
     f: &mut dyn FnMut(&K, Option<&M::Value>, Option<&M::Value>),
 ) {
@@ -496,29 +497,33 @@ where
     }
 }
 
-/// A view of a register's state with every value mapped. Stores nothing:
-/// reads map the parent's values as they go.
-pub struct Mapped<S: State, W> {
+/// What a register's value is mapped to, if it is kept.
+pub type ValueMap<K, V, W> = Arc<dyn Fn(&K, &V) -> Option<W> + Send + Sync>;
+
+/// A view of a register's state with every value mapped by `f`, dropping
+/// those it maps to `None`. Stores nothing: reads map the parent's values
+/// as they go.
+pub struct FilterMapped<S: State, W> {
     parent: S,
-    f: Arc<dyn Fn(&S::Value) -> W + Send + Sync>,
+    f: ValueMap<S::Key, S::Value, W>,
 }
 
-impl<S: State, W> Clone for Mapped<S, W> {
+impl<S: State, W> Clone for FilterMapped<S, W> {
     fn clone(&self) -> Self {
-        Mapped {
+        FilterMapped {
             parent: self.parent.clone(),
             f: self.f.clone(),
         }
     }
 }
 
-impl<S: State, W> Mapped<S, W> {
-    pub fn new(parent: S, f: Arc<dyn Fn(&S::Value) -> W + Send + Sync>) -> Self {
-        Mapped { parent, f }
+impl<S: State, W> FilterMapped<S, W> {
+    pub fn new(parent: S, f: ValueMap<S::Key, S::Value, W>) -> Self {
+        FilterMapped { parent, f }
     }
 }
 
-impl<S, W> State for Mapped<S, W>
+impl<S, W> State for FilterMapped<S, W>
 where
     S: KeyedState,
     W: Clone + Send + 'static,
@@ -543,75 +548,25 @@ where
         }
         Ok(())
     }
+
+    fn total(&self, tx: &mut WriteTx, key: &S::Key, when: When) -> Result<Delta> {
+        Ok(Delta::from(self.get(tx, key, when)?.is_some()))
+    }
 }
 
-impl<S, W> KeyedState for Mapped<S, W>
+impl<S, W> KeyedState for FilterMapped<S, W>
 where
     S: KeyedState,
     W: Clone + Send + 'static,
 {
     fn get(&self, tx: &mut WriteTx, key: &S::Key, when: When) -> Result<Option<W>> {
-        Ok(self.parent.get(tx, key, when)?.map(|v| (self.f)(&v)))
+        Ok(self
+            .parent
+            .get(tx, key, when)?
+            .and_then(|v| (self.f)(key, &v)))
     }
 
     fn changes(delta: &Self::Delta, f: &mut dyn FnMut(&S::Key, Option<&W>, Option<&W>)) {
-        register_changes(delta, f)
-    }
-}
-
-/// A view of a register's state keeping only values `p` accepts.
-pub struct Filtered<S: State> {
-    parent: S,
-    p: Arc<dyn Fn(&S::Value) -> bool + Send + Sync>,
-}
-
-impl<S: State> Clone for Filtered<S> {
-    fn clone(&self) -> Self {
-        Filtered {
-            parent: self.parent.clone(),
-            p: self.p.clone(),
-        }
-    }
-}
-
-impl<S: State> Filtered<S> {
-    pub fn new(parent: S, p: Arc<dyn Fn(&S::Value) -> bool + Send + Sync>) -> Self {
-        Filtered { parent, p }
-    }
-}
-
-impl<S: KeyedState> State for Filtered<S> {
-    type Key = S::Key;
-    type Value = S::Value;
-    type Delta = Register<S::Key, Mergeless<S::Value>>;
-
-    fn rows(delta: &Self::Delta, f: &mut dyn FnMut(&S::Key, &S::Value, Delta)) {
-        register_rows(delta, f)
-    }
-
-    fn group(
-        &self,
-        tx: &mut WriteTx,
-        key: &S::Key,
-        when: When,
-        f: &mut dyn FnMut(&S::Value, Delta) -> bool,
-    ) -> Result<()> {
-        if let Some(v) = self.get(tx, key, when)? {
-            f(&v, 1);
-        }
-        Ok(())
-    }
-}
-
-impl<S: KeyedState> KeyedState for Filtered<S> {
-    fn get(&self, tx: &mut WriteTx, key: &S::Key, when: When) -> Result<Option<S::Value>> {
-        Ok(self.parent.get(tx, key, when)?.filter(|v| (self.p)(v)))
-    }
-
-    fn changes(
-        delta: &Self::Delta,
-        f: &mut dyn FnMut(&S::Key, Option<&S::Value>, Option<&S::Value>),
-    ) {
         register_changes(delta, f)
     }
 }

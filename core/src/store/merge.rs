@@ -374,6 +374,19 @@ impl<M: Merge> Clone for Change<M> {
     }
 }
 
+impl<T: Clone + PartialEq + Send + 'static> Change<Mergeless<T>> {
+    /// The change that takes a key from `old` to `new`, if they differ.
+    pub fn between(old: Option<T>, new: Option<T>) -> Option<Self> {
+        match (old, new) {
+            (None, None) => None,
+            (Some(o), Some(n)) if o == n => None,
+            (None, Some(n)) => Some(Change::Insert(n)),
+            (Some(o), None) => Some(Change::Delete(o)),
+            (Some(o), Some(n)) => Some(Change::Replace(o, n)),
+        }
+    }
+}
+
 impl<M: Merge> Change<M> {
     /// The value at this key after the change, if any.
     pub fn new_value(&self) -> Option<&M::Value> {

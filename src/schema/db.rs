@@ -186,19 +186,11 @@ impl<S: Declare> Db<S> {
     /// graph, as [`Error::Rejected`](crate::Error::Rejected). Blocks
     /// while another write is in progress.
     pub fn write<T>(&self, f: impl FnOnce(&mut S::Write<'_>) -> Result<T>) -> Result<T> {
-        let mut tx = self.inner.begin()?;
-        let r = {
-            let cell = TxCell::new(&mut tx);
+        self.inner.write(|tx| {
+            let cell = TxCell::new(tx);
             let mut w = S::write(&self.handles, &cell);
             f(&mut w)
-        };
-        match r {
-            Ok(v) => self.inner.commit(tx).map(|()| v),
-            Err(e) => {
-                self.inner.abort(tx);
-                Err(e)
-            }
-        }
+        })
     }
 
     /// Read every source and view from one consistent snapshot.
