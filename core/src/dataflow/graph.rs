@@ -672,7 +672,7 @@ impl OpDag {
         chunk: usize,
         next: &mut usize,
     ) -> Result<bool> {
-        while let Some(&t) = self.tables.get(*next) {
+        if let Some(&t) = self.tables.get(*next) {
             let Kind::Source {
                 staging,
                 table: Some(feed),

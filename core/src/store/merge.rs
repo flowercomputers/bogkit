@@ -4,13 +4,6 @@ use crate::dataflow::Delta;
 use crate::store::codec::{Codec, DecodeError, LayoutHash, Trust, decode_all_in};
 use crate::store::varint;
 
-pub enum ValOp<M: Merge> {
-    Store(M::Value),
-    // todo: Remove modify
-    Modify(M::Diff),
-    Delete,
-}
-
 pub trait Merge: 'static {
     type Diff: 'static + Clone + Send;
     type Value: Clone + Send;
@@ -274,63 +267,6 @@ impl<M: Merge> Merge for Sparse<M> {
     }
 }
 
-impl<M: Merge> ValOp<M> {
-    #[inline]
-    fn apply<'a>(&mut self, diffs: impl Iterator<Item = Cow<'a, M::Diff>>) {
-        match self {
-            ValOp::Store(v) => M::merge(v, diffs),
-            ValOp::Modify(s) => M::combine(s, diffs),
-            ValOp::Delete => {
-                let mut v = M::base();
-                M::merge(&mut v, diffs);
-                *self = ValOp::Store(v);
-            }
-        }
-    }
-
-    #[inline]
-    pub fn absorb_one(&mut self, new: Self) {
-        // this is the absorb used on the write path
-        match new {
-            ValOp::Delete | ValOp::Store(_) => *self = new,
-            ValOp::Modify(d) => {
-                if !M::noop(&d) {
-                    self.apply(std::iter::once(Cow::Owned(d)))
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub fn absorb(&mut self, ops: &[Self]) {
-        // this is the absorb used on the read path
-        // to reconstruct values from storage
-        let reset = ops.iter().rposition(|op| !matches!(op, ValOp::Modify(_)));
-        let tail = match reset {
-            Some(i) => {
-                *self = match &ops[i] {
-                    ValOp::Store(v) => ValOp::Store(v.clone()),
-                    ValOp::Delete => ValOp::Delete,
-                    ValOp::Modify(_) => unreachable!("rposition excluded Modify"),
-                };
-                &ops[i + 1..]
-            }
-            None => ops,
-        };
-        if tail.is_empty() {
-            return;
-        }
-        self.apply(
-            tail.iter()
-                .map(|op| match op {
-                    ValOp::Modify(d) => Cow::Borrowed(d),
-                    _ => unreachable!("everything after the last reset is a Modify"),
-                })
-                .filter(|d| !M::noop(d)),
-        );
-    }
-}
-
 // an opaque type without merges (emitted by tables, etc)
 #[repr(transparent)]
 pub struct Mergeless<T>(T);
@@ -354,8 +290,6 @@ impl<T: 'static + Send + Clone> Merge for Mergeless<T> {
     }
 }
 
-// todo: make Underlay carry Change instead of ValOp?
-// when flushed to the storage, we convert it INTO valops
 pub enum Change<M: Merge> {
     Insert(M::Value),
     Delete(M::Value),            // old value attached

@@ -41,9 +41,7 @@ pub(crate) trait KeyedReader<K, V>: Send + Sync {
     fn get(&self, snap: &Snapshot<'_>, key: &K) -> Result<Option<V>>;
     /// [`get`](Self::get), behind an `Arc` that other readers of the
     /// value may hold too; see [`Snapshot::get_shared`].
-    fn get_shared(&self, snap: &Snapshot<'_>, key: &K) -> Result<Option<Arc<V>>> {
-        Ok(self.get(snap, key)?.map(Arc::new))
-    }
+    fn get_shared(&self, snap: &Snapshot<'_>, key: &K) -> Result<Option<Arc<V>>>;
     /// What `make` makes of the value, shared as
     /// [`get_shared`](Self::get_shared) shares the value where the reader
     /// can keep it under `lens`; see [`Snapshot::get_through`].
@@ -51,11 +49,9 @@ pub(crate) trait KeyedReader<K, V>: Send + Sync {
         &self,
         snap: &Snapshot<'_>,
         key: &K,
-        _lens: u32,
+        lens: u32,
         make: &dyn Fn(&V) -> Option<Row>,
-    ) -> Result<Option<Row>> {
-        Ok(self.get(snap, key)?.and_then(|v| make(&v)))
-    }
+    ) -> Result<Option<Row>>;
     fn get_tx(&self, tx: &mut WriteTx<'_>, key: &K) -> Result<Option<V>>;
     fn scan<'s>(
         &self,

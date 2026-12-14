@@ -38,12 +38,6 @@ pub enum Error {
     /// than this build reads. There is no conversion: rebuild the store
     /// from its source, or open it with the build that wrote it.
     Format { found: u32, supported: u32 },
-    /// A keyspace is registered with different types than it was written with.
-    KeyspaceType {
-        id: u64,
-        recorded: (String, String),
-        registered: (&'static str, &'static str),
-    },
     /// A keyspace is registered with types that encode differently from
     /// those it was written with: a field added, removed, reordered or
     /// retyped. Carries the type names on each side, which may well be
@@ -126,14 +120,6 @@ impl fmt::Display for Error {
             Self::Format { found, supported } => write!(
                 f,
                 "the store is in format {found}, and this build reads format {supported}"
-            ),
-            Self::KeyspaceType {
-                id,
-                recorded,
-                registered,
-            } => write!(
-                f,
-                "keyspace {id} was written as {recorded:?} but is registered as {registered:?}"
             ),
             Self::KeyspaceLayout {
                 id,

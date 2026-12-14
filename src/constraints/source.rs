@@ -119,7 +119,7 @@ pub(super) fn foreign_key<K, PV>(
     K: Data + Debug,
     PV: Data,
 {
-    let (dangling, _) = children.dangling(parent);
+    let dangling = children.dangling(parent);
     let (child, pname) = (child.clone(), parent.label());
     children.shared().borrow_mut().graph.nary(
         &[dangling],

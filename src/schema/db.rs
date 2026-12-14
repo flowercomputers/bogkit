@@ -123,12 +123,12 @@ impl<S: Declare> DbBuilder<S> {
         let mut builder = S::open("", &shared);
         S::declare_nested(&mut builder);
         S::declare(&mut builder);
+        shared.borrow().check_defined();
         let handles = Arc::new(S::finish(builder));
         let build = Rc::try_unwrap(shared)
             .ok()
             .expect("streams do not outlive declare")
             .into_inner();
-        build.check_defined();
         let Build {
             mut graph,
             bases,

@@ -70,9 +70,7 @@ impl Shared {
         let (dir, number) = {
             let mut w = self.lock_writer();
             w.check()?;
-            let Some(dir) = w.dir.clone() else {
-                return Ok(());
-            };
+            let dir = w.dir.clone().expect("only stores on disk have tables");
             let number = w.manifest.next_file;
             w.manifest.next_file += 1;
             (dir, number)

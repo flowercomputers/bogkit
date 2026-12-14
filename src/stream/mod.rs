@@ -402,7 +402,10 @@ impl<K: Data, V: Data> Clone for KeyedOrigin<K, V> {
 /// A register node's changes, made when first needed: a filtered or
 /// mapped view of a register costs a node only if something consumes
 /// its changes.
-pub(crate) struct Changes<K: Data, V: Data>(Rc<LazyChanges<K, V>>);
+pub(crate) enum Changes<K: Data, V: Data> {
+    At(NodeRef<Register<K, Mergeless<V>>>),
+    Lazy(Rc<LazyChanges<K, V>>),
+}
 
 pub(crate) struct LazyChanges<K: Data, V: Data> {
     pub(crate) made: OnceCell<NodeRef<Register<K, Mergeless<V>>>>,
@@ -411,31 +414,32 @@ pub(crate) struct LazyChanges<K: Data, V: Data> {
 
 impl<K: Data, V: Data> Clone for Changes<K, V> {
     fn clone(&self) -> Self {
-        Changes(self.0.clone())
+        match self {
+            Changes::At(n) => Changes::At(*n),
+            Changes::Lazy(l) => Changes::Lazy(l.clone()),
+        }
     }
 }
 
 impl<K: Data, V: Data> Changes<K, V> {
     pub(crate) fn at(node: NodeRef<Register<K, Mergeless<V>>>) -> Self {
-        let made = OnceCell::new();
-        let _ = made.set(node);
-        Changes(Rc::new(LazyChanges {
-            made,
-            make: Box::new(move |_| node),
-        }))
+        Changes::At(node)
     }
 
     pub(crate) fn lazy(
         make: impl Fn(&mut OpDag) -> NodeRef<Register<K, Mergeless<V>>> + 'static,
     ) -> Self {
-        Changes(Rc::new(LazyChanges {
+        Changes::Lazy(Rc::new(LazyChanges {
             made: OnceCell::new(),
             make: Box::new(make),
         }))
     }
 
     pub(crate) fn get(&self, g: &mut OpDag) -> NodeRef<Register<K, Mergeless<V>>> {
-        *self.0.made.get_or_init(|| (self.0.make)(g))
+        match self {
+            Changes::At(n) => *n,
+            Changes::Lazy(l) => *l.made.get_or_init(|| (l.make)(g)),
+        }
     }
 }
 

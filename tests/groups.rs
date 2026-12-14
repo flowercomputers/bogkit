@@ -160,3 +160,21 @@ fn top_by_keeps_the_ranked_order() {
     assert_eq!(favourites(), Some(vec![10, 30]));
     assert_eq!(db.read(|r| r.favourites.get(&2).unwrap()), None);
 }
+
+#[derive(Schema)]
+struct Unfinished {
+    plays: Events<(u8, u32)>,
+    /// Declared, never defined.
+    #[view]
+    played: GroupView<u8, u32>,
+}
+
+impl Declare for Unfinished {
+    fn declare(_: &mut UnfinishedBuilder) {}
+}
+
+#[test]
+#[should_panic(expected = "views declared but never defined: [\"played\"]")]
+fn a_view_never_defined_is_named_at_build() {
+    let _ = Unfinished::memory().build();
+}

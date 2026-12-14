@@ -373,35 +373,22 @@ fn a_derived_keyspace_rebuilt_under_another_layout_is_not_held_to_the_old_one() 
 }
 
 #[test]
-fn a_store_from_before_layouts_is_held_to_its_type_names_then_recorded() {
-    let dir = tmpdir("layouts-legacy");
+fn a_keyspace_recorded_without_a_layout_is_a_bad_manifest() {
+    let dir = tmpdir("layouts-missing");
     {
         let store = open(&dir, DurabilityPolicy::RELAXED).unwrap();
         put(&store, &[(1, Some(10))]);
     }
-    let forget_layouts = || {
-        let mut m = manifest_of(&dir);
-        assert!(!m.layouts.is_empty());
-        m.layouts.clear();
-        manifest::stage(&dir, &m).unwrap();
-        assert!(manifest::install(&dir).is_ok());
-    };
+    let mut m = manifest_of(&dir);
+    assert!(!m.layouts.is_empty());
+    m.layouts.clear();
+    manifest::stage(&dir, &m).unwrap();
+    assert!(manifest::install(&dir).is_ok());
 
-    forget_layouts();
-    let renamed = StoreBuilder::new(DurabilityPolicy::RELAXED)
-        .dir(&dir)
-        .keyspace(KeyspaceId::<layouts::Renamed, i64>::new(3))
-        .build();
-    assert!(matches!(renamed, Err(Error::KeyspaceType { id: 3, .. })));
-
-    {
-        let store = open(&dir, DurabilityPolicy::RELAXED).unwrap();
-        assert_eq!(read(&store, 1), Some(10));
-    }
-    assert_eq!(
-        manifest_of(&dir).layouts.get(&3),
-        Some(&keyspace_layout::<u8, i64>())
-    );
+    assert!(matches!(
+        open(&dir, DurabilityPolicy::RELAXED),
+        Err(Error::Manifest(_))
+    ));
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -516,7 +503,6 @@ fn non_writing_policy_still_replays_but_logs_nothing() {
         assert_eq!(read(&store, 1), Some(10));
         assert_eq!(put(&store, &[(1, Some(11))]), Some(2));
     }
-    assert_eq!(manifest_of(&dir).policy, DurabilityPolicy::NONE);
     let store = open(&dir, DurabilityPolicy::RELAXED).unwrap();
     assert_eq!(read(&store, 1), Some(10), "unlogged commit is gone");
     assert_eq!(put(&store, &[(1, Some(12))]), Some(2));
@@ -1339,7 +1325,7 @@ fn a_failed_auto_checkpoint_is_reported_to_a_waiting_commit_and_retried() {
 }
 
 #[test]
-fn options_are_validated_and_recorded() {
+fn options_are_validated() {
     let dir = tmpdir("options");
     let bad = open_with(&dir, DurabilityPolicy::RELAXED, |b| b.block_size(0));
     assert!(matches!(bad, Err(Error::InvalidOption(_))));
@@ -1349,10 +1335,6 @@ fn options_are_validated_and_recorded() {
         })
         .unwrap(),
     );
-    let m = manifest_of(&dir);
-    assert_eq!(m.options["block-size"], 512);
-    assert_eq!(m.options["cache-size"], 1 << 20);
-    assert_eq!(m.options["wal-limit"], 64 << 20);
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -2482,14 +2464,6 @@ fn a_store_in_another_format_is_refused_whichever_file_says_so() {
         }
     }
     assert!(checked >= 2, "a table and a segment were checked");
-
-    // a manifest from before the format was recorded
-    std::fs::write(&manifest, "bogkit manifest v1\nnext-file\t3\n").unwrap();
-    match open(&dir, DurabilityPolicy::RELAXED) {
-        Err(Error::Format { found: 1, .. }) => {}
-        other => panic!("expected a format error, got {:?}", other.err()),
-    }
-    std::fs::write(&manifest, &text).unwrap();
 
     // and put back as it was, it opens with everything in it
     let store = open(&dir, DurabilityPolicy::RELAXED).unwrap();

@@ -185,8 +185,8 @@ impl<S> DocSet<S> for AndAll<'_, S> {
 pub struct Or<S, A, B> {
     a: A,
     b: B,
-    /// Where each side stood after the last seek, and from where.
-    heads: Option<(Doc<S>, Option<Doc<S>>, Option<Doc<S>>)>,
+    /// Where each side stood after the last seek.
+    heads: Option<(Option<Doc<S>>, Option<Doc<S>>)>,
 }
 
 impl<S, A: DocSet<S>, B: DocSet<S>> DocSet<S> for Or<S, A, B> {
@@ -194,7 +194,7 @@ impl<S, A: DocSet<S>, B: DocSet<S>> DocSet<S> for Or<S, A, B> {
         // a side already at or past `from` need not move
         let (mut a, mut b) = (None, None);
         let (mut seek_a, mut seek_b) = (true, true);
-        if let Some((_, ha, hb)) = self.heads {
+        if let Some((ha, hb)) = self.heads {
             if ha.is_none_or(|d| d >= from) {
                 (a, seek_a) = (ha, false);
             }
@@ -208,7 +208,7 @@ impl<S, A: DocSet<S>, B: DocSet<S>> DocSet<S> for Or<S, A, B> {
         if seek_b {
             b = self.b.seek(from)?;
         }
-        self.heads = Some((from, a, b));
+        self.heads = Some((a, b));
         Ok(match (a, b) {
             (Some(a), Some(b)) => Some(a.min(b)),
             (a, b) => a.or(b),

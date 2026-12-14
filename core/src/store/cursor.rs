@@ -46,8 +46,6 @@ impl<'a, K, V> Iterator for Walk<'a, K, V> {
     }
 }
 
-type Pairs<'a, K, V> = std::iter::Peekable<Walk<'a, K, V>>;
-
 /// `map`'s entries within the bounds, walked forward or, with `rev`,
 /// backward.
 fn pairs<'a, K: Ord, V>(
@@ -55,12 +53,11 @@ fn pairs<'a, K: Ord, V>(
     lower: Bound<&K>,
     upper: Bound<&K>,
     rev: bool,
-) -> Pairs<'a, K, V> {
+) -> Walk<'a, K, V> {
     Walk {
         range: map.range::<K, _>((lower, upper)),
         rev,
     }
-    .peekable()
 }
 
 /// Entries a memory source steps through before a seek searches its map
@@ -89,7 +86,7 @@ pub enum Source<'a, K, M: Merge> {
     /// A committed layer in memory.
     Layer {
         map: &'a Resident<K, M::Value>,
-        it: Pairs<'a, K, Option<M::Value>>,
+        it: Walk<'a, K, Option<M::Value>>,
         head: Option<(&'a K, &'a Option<M::Value>)>,
         rev: bool,
     },

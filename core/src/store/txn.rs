@@ -687,13 +687,7 @@ where
         }
         delta
     }
-    fn seal(
-        mut self: Box<Self>,
-        mut wal: Option<&mut Vec<u8>>,
-    ) -> (Box<dyn Any + Send + Sync>, usize) {
-        for r in &mut self.runs {
-            r.settle();
-        }
+    fn seal(self: Box<Self>, mut wal: Option<&mut Vec<u8>>) -> (Box<dyn Any + Send + Sync>, usize) {
         // composed across runs and in key order into a sorted run, which
         // the tree is then built from in one pass: its nodes come out
         // full, where inserting in order would leave each half empty

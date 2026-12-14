@@ -12,10 +12,8 @@
 //!
 //! ```text
 //! bogkit manifest
-//! format	2
-//! policy	write=always	fsync=every:1000000000ns
+//! format	3
 //! next-file	3
-//! option	wal-limit	67108864
 //! keyspace	7	u8	(i64, i64)
 //! keyspace	9	u8	()	derived
 //! layout	7	01c477aa9e02d3b5
@@ -32,17 +30,16 @@ use std::{
     fs::{self, File},
     io::{self, Write},
     path::Path,
-    time::Duration,
 };
 
-use crate::store::{DurabilityPolicy, DurabilityPolicyCadence};
+use crate::error::{Error, Result};
 
 /// The version of everything the store writes: the manifest, WAL
 /// segments, tables, and the encodings of keys and values inside them.
 /// Each file records it, and a store written under another version is
 /// refused at open with [`Error::Format`](crate::error::Error::Format).
 /// Raise it with any change to what is on disk.
-pub const FORMAT: u32 = 2;
+pub const FORMAT: u32 = 3;
 
 pub const MANIFEST: &str = "MANIFEST";
 pub const MANIFEST_TMP: &str = "MANIFEST.tmp";
@@ -50,19 +47,12 @@ const HEADER: &str = "bogkit manifest";
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Manifest {
-    /// The policy the store was last opened with. Informational: the
-    /// builder's policy always wins on open.
-    pub policy: DurabilityPolicy,
     /// Number for the next file created in the directory.
     pub next_file: u64,
-    /// The size limits the store was last opened with, by name.
-    /// Informational, like the policy.
-    pub options: BTreeMap<String, u64>,
     /// Keyspace id to (key type, merge type), as `std::any::type_name`.
     pub keyspaces: BTreeMap<u64, (String, String)>,
     /// Keyspace id to the layout of its rows, which a keyspace is held
     /// to when it is registered; the type names are kept for messages.
-    /// Absent for a keyspace last written before layouts were recorded.
     pub layouts: BTreeMap<u64, u64>,
     /// The keyspaces among `keyspaces` that hold derived state, which a
     /// graph computes from the rest and can recompute.
@@ -112,12 +102,10 @@ impl Segment {
     }
 }
 
-impl Manifest {
-    pub fn new(policy: DurabilityPolicy) -> Self {
+impl Default for Manifest {
+    fn default() -> Self {
         Manifest {
-            policy,
             next_file: 1,
-            options: BTreeMap::new(),
             keyspaces: BTreeMap::new(),
             layouts: BTreeMap::new(),
             derived: BTreeSet::new(),
@@ -127,7 +115,9 @@ impl Manifest {
             segments: Vec::new(),
         }
     }
+}
 
+impl Manifest {
     /// The epoch `ks` was truncated at, 0 if it never was.
     pub fn floor(&self, ks: u64) -> u64 {
         self.floors.get(&ks).copied().unwrap_or(0)
@@ -163,15 +153,7 @@ impl Manifest {
         let mut s = String::new();
         s.push_str(HEADER);
         s.push_str(&format!("\nformat\t{FORMAT}\n"));
-        s.push_str(&format!(
-            "policy\twrite={}\tfsync={}\n",
-            encode_cadence(&self.policy.write),
-            encode_cadence(&self.policy.fsync)
-        ));
         s.push_str(&format!("next-file\t{}\n", self.next_file));
-        for (name, value) in &self.options {
-            s.push_str(&format!("option\t{name}\t{value}\n"));
-        }
         for (id, (key, merge)) in &self.keyspaces {
             let role = if self.derived.contains(id) {
                 "\tderived"
@@ -203,11 +185,10 @@ impl Manifest {
 
     /// The format version `text` was written under: the first thing
     /// checked at open, since nothing else can be trusted to parse under
-    /// another. Manifests from before the version was recorded are 1.
+    /// another.
     pub fn format_of(text: &str) -> Result<u32, String> {
         let mut lines = text.lines().filter(|l| !l.is_empty());
         match lines.next() {
-            Some("bogkit manifest v1") => return Ok(1),
             Some(HEADER) => {}
             Some(other) => return Err(format!("unknown manifest header {other:?}")),
             None => return Err("empty manifest".into()),
@@ -219,10 +200,17 @@ impl Manifest {
             .ok_or_else(|| "manifest does not say its format".into())
     }
 
-    pub fn parse(text: &str) -> Result<Self, String> {
-        match Self::format_of(text)? {
+    /// Fails with [`Error::Format`] for a manifest written under another
+    /// format, and [`Error::Manifest`] for one that does not parse.
+    pub fn parse(text: &str) -> Result<Self> {
+        match Self::format_of(text).map_err(Error::Manifest)? {
             FORMAT => {}
-            other => return Err(format!("format {other}, where this build reads {FORMAT}")),
+            found => {
+                return Err(Error::Format {
+                    found,
+                    supported: FORMAT,
+                });
+            }
         }
         // past the header and the format line
         let lines = text
@@ -231,45 +219,22 @@ impl Manifest {
             .filter(|(_, l)| !l.is_empty())
             .skip(2);
 
-        let mut policy = None;
         let mut next_file = None;
         let mut keyspaces = BTreeMap::new();
         let mut layouts = BTreeMap::new();
         let mut derived = BTreeSet::new();
         let mut graph = None;
         let mut floors = BTreeMap::new();
-        let mut options = BTreeMap::new();
         let mut checkpoints: Vec<Checkpoint> = Vec::new();
         let mut segments: Vec<Segment> = Vec::new();
 
         for (n, line) in lines {
-            let at = |why: String| format!("manifest line {}: {why}", n + 1);
+            let at = |why: String| Error::Manifest(format!("manifest line {}: {why}", n + 1));
             let fields: Vec<&str> = line.split('\t').collect();
             match fields.as_slice() {
-                ["policy", write, fsync] => {
-                    let write = write
-                        .strip_prefix("write=")
-                        .ok_or_else(|| at("bad write".into()))?;
-                    let fsync = fsync
-                        .strip_prefix("fsync=")
-                        .ok_or_else(|| at("bad fsync".into()))?;
-                    let parsed = DurabilityPolicy {
-                        write: parse_cadence(write).map_err(at)?,
-                        fsync: parse_cadence(fsync).map_err(at)?,
-                    };
-                    if policy.replace(parsed).is_some() {
-                        return Err(at("duplicate policy".into()));
-                    }
-                }
                 ["next-file", num] => {
                     if next_file.replace(parse_u64(num).map_err(at)?).is_some() {
                         return Err(at("duplicate next-file".into()));
-                    }
-                }
-                ["option", name, value] => {
-                    let value = parse_u64(value).map_err(at)?;
-                    if options.insert(name.to_string(), value).is_some() {
-                        return Err(at(format!("duplicate option {name}")));
                     }
                 }
                 ["keyspace", id, key, merge, role @ ..] => {
@@ -349,9 +314,8 @@ impl Manifest {
         }
 
         let manifest = Manifest {
-            policy: policy.ok_or("manifest has no policy")?,
-            next_file: next_file.ok_or("manifest has no next-file")?,
-            options,
+            next_file: next_file
+                .ok_or_else(|| Error::Manifest("manifest has no next-file".into()))?,
             keyspaces,
             layouts,
             derived,
@@ -367,7 +331,7 @@ impl Manifest {
             .chain(manifest.checkpoints.iter().map(|c| c.number))
             .max();
         if highest.is_some_and(|n| n >= manifest.next_file) {
-            return Err("file numbered at or past next-file".into());
+            return Err(Error::Manifest("file numbered at or past next-file".into()));
         }
         Ok(manifest)
     }
@@ -410,30 +374,6 @@ pub fn sync_dir(dir: &Path) -> io::Result<()> {
     File::open(dir)?.sync_all()
 }
 
-fn encode_cadence(c: &DurabilityPolicyCadence) -> String {
-    match c {
-        DurabilityPolicyCadence::Never => "never".into(),
-        DurabilityPolicyCadence::Always => "always".into(),
-        DurabilityPolicyCadence::Windowed(d) => format!("every:{}ns", d.as_nanos()),
-    }
-}
-
-fn parse_cadence(s: &str) -> Result<DurabilityPolicyCadence, String> {
-    match s {
-        "never" => Ok(DurabilityPolicyCadence::Never),
-        "always" => Ok(DurabilityPolicyCadence::Always),
-        _ => {
-            let nanos = s
-                .strip_prefix("every:")
-                .and_then(|s| s.strip_suffix("ns"))
-                .ok_or_else(|| format!("bad cadence {s:?}"))?;
-            Ok(DurabilityPolicyCadence::Windowed(Duration::from_nanos(
-                parse_u64(nanos)?,
-            )))
-        }
-    }
-}
-
 fn parse_u64(s: &str) -> Result<u64, String> {
     s.parse().map_err(|_| format!("bad number {s:?}"))
 }
@@ -444,9 +384,10 @@ mod tests {
 
     #[test]
     fn round_trips() {
-        let mut m = Manifest::new(DurabilityPolicy::periodic_sync(Duration::from_millis(1500)));
-        m.next_file = 3;
-        m.options.insert("wal-limit".into(), 1 << 26);
+        let mut m = Manifest {
+            next_file: 3,
+            ..Manifest::default()
+        };
         m.keyspaces.insert(7, ("u8".into(), "(i64, i64)".into()));
         m.keyspaces.insert(9, ("u8".into(), "()".into()));
         m.layouts.insert(7, 0x01c4_77aa_9e02_d3b5);
@@ -466,20 +407,19 @@ mod tests {
             number: 2,
             sealed: None,
         });
-        assert_eq!(Manifest::parse(&m.encode()), Ok(m));
+        assert_eq!(Manifest::parse(&m.encode()).unwrap(), m);
     }
 
     #[test]
     fn rejects_bad_manifests() {
-        let ok = "bogkit manifest\nformat\t2\npolicy\twrite=always\tfsync=never\nnext-file\t3\n";
+        let ok = "bogkit manifest\nformat\t3\nnext-file\t3\n";
         assert!(Manifest::parse(ok).is_ok());
         assert!(Manifest::parse("bogkit manifest v2\n").is_err());
-        assert_eq!(
-            Manifest::format_of("bogkit manifest v1\nnext-file\t3\n"),
-            Ok(1)
-        );
         assert_eq!(Manifest::format_of("bogkit manifest\nformat\t9\n"), Ok(9));
-        assert!(Manifest::parse("bogkit manifest\nformat\t9\n").is_err());
+        assert!(matches!(
+            Manifest::parse("bogkit manifest\nformat\t9\n"),
+            Err(Error::Format { found: 9, .. })
+        ));
         assert!(Manifest::parse(&format!("{ok}wal\t1\tactive\nwal\t2\tactive\n")).is_err());
         assert!(Manifest::parse(&format!("{ok}wal\t2\tsealed\t0\nwal\t1\tactive\n")).is_err());
         assert!(Manifest::parse(&format!("{ok}wal\t3\tactive\n")).is_err());

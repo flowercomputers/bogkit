@@ -47,7 +47,7 @@ pub type Result<T, E = DecodeError> = std::result::Result<T, E>;
 /// How much memory a value occupies: its own `size_of` plus every heap
 /// allocation it owns. The store uses it to account for memory, so it is
 /// an estimate: allocator overhead is not counted, and shared allocations
-/// (`Rc`, `Arc`) are counted in full by every holder.
+/// (`Arc`) are counted in full by every holder.
 pub trait ResidentSize {
     fn resident_size(&self) -> usize;
 }
@@ -120,15 +120,9 @@ impl ResidentSize for Box<str> {
     }
 }
 
-impl ResidentSize for std::rc::Rc<str> {
-    fn resident_size(&self) -> usize {
-        // the allocation also holds the strong and weak counts
-        size_of::<Self>() + 2 * size_of::<usize>() + self.len()
-    }
-}
-
 impl ResidentSize for std::sync::Arc<str> {
     fn resident_size(&self) -> usize {
+        // the allocation also holds the strong and weak counts
         size_of::<Self>() + 2 * size_of::<usize>() + self.len()
     }
 }
@@ -247,7 +241,7 @@ impl_atom_layout!(
     u8 => "u8", u16 => "u16", u32 => "u32", u64 => "u64", u128 => "u128",
     i8 => "i8", i16 => "i16", i32 => "i32", i64 => "i64", i128 => "i128",
     // every string type encodes alike
-    String => "str", Box<str> => "str", std::rc::Rc<str> => "str", std::sync::Arc<str> => "str",
+    String => "str", Box<str> => "str", std::sync::Arc<str> => "str",
 );
 
 impl Layout for () {
@@ -949,7 +943,7 @@ macro_rules! impl_str_codec {
         }
     )*};
 }
-impl_str_codec!(String, Box<str>, std::rc::Rc<str>, std::sync::Arc<str>);
+impl_str_codec!(String, Box<str>, std::sync::Arc<str>);
 
 macro_rules! impl_tuple_codec {
     ($($name:ident $idx:tt),+) => {

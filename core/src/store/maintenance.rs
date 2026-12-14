@@ -184,9 +184,8 @@ impl Shared {
         } else {
             Ok(())
         };
-        while !self.shutdown.load(Relaxed) && self.fold_once() {
-            std::hint::spin_loop()
-        }
+        #[allow(clippy::missing_spin_loop)] // each turn folds, it does not wait
+        while !self.shutdown.load(Relaxed) && self.fold_once() {}
         let compacted = self.compact_while_over().map(|_| ());
         // checkpoints and compactions plan as they finish; this is for the
         // pass that was only asked to follow the reads

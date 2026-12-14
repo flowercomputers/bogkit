@@ -323,8 +323,10 @@ impl StoreBuilder {
             if !matches!(dp.write, Never) {
                 return Err(Error::Policy("writing a WAL needs a directory"));
             }
-            let mut m = Manifest::new(dp);
-            m.graph = Some(fp);
+            let m = Manifest {
+                graph: Some(fp),
+                ..Manifest::default()
+            };
             let writer = StoreWriter::new(None, m, None, dp);
             return Ok(Store::new(
                 Replayed::default(),
@@ -354,19 +356,8 @@ impl StoreBuilder {
         // replay whatever is on disk even if this run will not write: the
         // previous run's settings may have differed from these
         let mut m = match manifest::read(&dir).ctx("reading manifest in", &dir)? {
-            Some(text) => {
-                match Manifest::format_of(&text).map_err(Error::Manifest)? {
-                    FORMAT => {}
-                    found => {
-                        return Err(Error::Format {
-                            found,
-                            supported: FORMAT,
-                        });
-                    }
-                }
-                Manifest::parse(&text).map_err(Error::Manifest)?
-            }
-            None => Manifest::new(dp),
+            Some(text) => Manifest::parse(&text)?,
+            None => Manifest::default(),
         };
         // a changed graph empties every derived keyspace before anything
         // reads it (see `reconcile_graph`), so what they were written as
@@ -398,16 +389,8 @@ impl StoreBuilder {
                         registered,
                     });
                 }
-                // written before layouts were recorded: the type names
-                // are all there is to hold it to, and its layout is
-                // recorded from here on
-                None if (key.as_str(), merge.as_str()) == registered => {}
                 None => {
-                    return Err(Error::KeyspaceType {
-                        id: *id,
-                        recorded,
-                        registered,
-                    });
+                    return Err(Error::Manifest(format!("keyspace {id} has no layout")));
                 }
             }
         }
@@ -468,8 +451,6 @@ impl StoreBuilder {
             wal_bytes += len.saturating_sub(WAL_MAGIC.len() as u64);
         }
 
-        m.policy = dp;
-        m.options = opts.named();
         // dropped keyspaces stay listed until truncated, so a crash before
         // then still knows to ignore them
         m.keyspaces.retain(|id, _| dropped.contains(id));

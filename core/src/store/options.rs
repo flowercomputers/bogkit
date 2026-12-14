@@ -144,27 +144,6 @@ impl StoreOptions {
         }
         Ok(())
     }
-
-    /// As recorded in the manifest.
-    pub(super) fn named(&self) -> BTreeMap<String, u64> {
-        [
-            ("wal-limit", self.wal_limit),
-            ("memtable-limit", self.memtable_limit as u64),
-            ("tx-memory-limit", self.tx_memory_limit as u64),
-            ("block-size", self.block_size as u64),
-            ("cache-size", self.cache_size as u64),
-            ("row-cache-size", self.row_cache_size as u64),
-            ("map-size", self.map_size as u64),
-            ("max-tables", self.max_tables as u64),
-            ("compaction-width", self.compaction_width as u64),
-            ("max-layers", self.max_layers as u64),
-            ("graph-retain", self.graph_retain as u64),
-            ("memory-budget", self.memory_budget.unwrap_or(0) as u64),
-        ]
-        .into_iter()
-        .map(|(k, v)| (k.to_string(), v))
-        .collect()
-    }
 }
 
 /// What a keyspace's rows in tables come to. A key written again, or
@@ -377,7 +356,6 @@ impl DurabilityPolicy {
             && !matches!(&self.fsync, DurabilityPolicyCadence::Never)
         {
             return Err("invalid durability policy: cannot fsync unwritten data");
-            // Err(Error::DurabilityPolicy(self.disk))
         }
 
         match (&self.write, &self.fsync) {
