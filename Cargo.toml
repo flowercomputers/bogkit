@@ -5,6 +5,9 @@ members = ["core", "derive"]
 name = "bogkit"
 version = "0.1.0"
 edition = "2024"
+repository = "https://github.com/flowercomputers/bogkit"
+homepage = "https://www.flowercomputer.com/"
+documentation = "https://docs.flowercomputer.com/"
 
 [features]
 default = ["derive"]
