@@ -57,8 +57,6 @@ pub struct SetAt<S: 'static, T: 'static> {
     pub(crate) bits: KeyspaceId<(T, u16), Mergeless<Container>>,
     /// Value -> its size and chunks: the value dictionary too.
     pub(crate) dir: KeyspaceId<T, Mergeless<Dir>>,
-    /// `(u32::MAX - size, value)`, when the index is ranked.
-    pub(crate) top: Option<KeyspaceId<(u32, T), ()>>,
     _s: PhantomData<fn() -> S>,
 }
 
@@ -68,6 +66,9 @@ impl<S, T> Clone for SetAt<S, T> {
     }
 }
 impl<S, T> Copy for SetAt<S, T> {}
+
+/// The values of a ranked index by size: `(u32::MAX - size, value)`.
+pub(crate) type Top<T> = KeyspaceId<(u32, T), ()>;
 
 /// Each row's values, into the vector.
 pub(crate) type Values<R, T> = Box<dyn Fn(&R, &mut Vec<T>) + Send + Sync>;
@@ -80,6 +81,8 @@ const WINDOW: usize = 1024;
 /// or leaves a value's set.
 pub(crate) struct Sets<S: 'static, R, T: 'static> {
     at: SetAt<S, T>,
+    /// Kept too, if the index is ranked.
+    top: Option<Top<T>>,
     values: Values<R, T>,
     vals: Vec<T>,
     moves: Vec<((T, Doc<S>), Delta)>,
@@ -211,7 +214,7 @@ impl<S: 'static, R: Data, T: Data> Sets<S, R, T> {
                 (Some(o), Some(n)) => Change::Replace(o, n),
             };
             ks.absorb(value.clone(), change)?;
-            if let Some(top) = self.at.top
+            if let Some(top) = self.top
                 && old_len != len
             {
                 let mut ks = tx.keyspace(top);
@@ -239,13 +242,13 @@ impl<S: 'static, R: Data, T: Data> Nary for Sets<S, R, T> {
             Declare::derived(self.at.bits),
             Declare::derived(self.at.dir),
         ];
-        all.extend(self.at.top.map(Declare::derived));
+        all.extend(self.top.map(Declare::derived));
         all
     }
 
     fn fingerprint(&self, fp: &mut Fingerprint) {
         fp.write_u64(self.at.bits.raw());
-        fp.write_u64(self.at.top.is_some() as u64);
+        fp.write_u64(self.top.is_some() as u64);
     }
 
     fn scratch(&mut self, release: bool) -> usize {
@@ -259,25 +262,26 @@ impl<S: 'static, R: Data, T: Data> Nary for Sets<S, R, T> {
     }
 }
 
-/// A set index under `name`, over the rows `inputs` give.
+/// A set index under `name`, over the rows `inputs` give, its values
+/// kept by size in `top` if there is one.
 pub(crate) fn build<S: 'static, R: Data, T: Data>(
     build: &Shared,
     name: &str,
     inputs: &[NodeRef<Bag<(Doc<S>, R)>>],
     values: Values<R, T>,
-    ranked: bool,
+    top: Option<Top<T>>,
 ) -> (SetAt<S, T>, NodeRef<Bag<(T, Doc<S>)>>) {
     let mut b = build.borrow_mut();
     let at = SetAt {
         bits: b.id(&format!("{name}.bits")),
         dir: b.id(&format!("{name}.dir")),
-        top: ranked.then(|| b.id(&format!("{name}.top"))),
         _s: PhantomData,
     };
     let node = b.graph.nary(
         inputs,
         Sets {
             at,
+            top,
             values,
             vals: Vec::new(),
             moves: Vec::new(),
@@ -304,14 +308,14 @@ impl<S: 'static, T: Data> SetSlot<S, T> {
     ) where
         I: IntoIterator<Item = T>,
     {
-        self.define_as(from, values, false)
+        self.define_as(from, values, None)
     }
 
     fn define_as<R: Data, I>(
         &self,
         from: &impl KeyedFeed<Doc<S>, R>,
         values: impl Fn(&R) -> I + Send + Sync + 'static,
-        ranked: bool,
+        top: Option<Top<T>>,
     ) where
         I: IntoIterator<Item = T>,
     {
@@ -322,7 +326,7 @@ impl<S: 'static, T: Data> SetSlot<S, T> {
             &self.core.name,
             &inputs,
             Box::new(move |row, out| out.extend(values(row))),
-            ranked,
+            top,
         );
         let head = Rows::rooted(
             Root::at(node),
@@ -377,13 +381,15 @@ pub struct RankedSetIndex<S, T>(PhantomData<fn() -> (S, T)>);
 /// The keyspaces of a [`RankedSetIndex`].
 pub struct RankedAt<S: 'static, T: 'static> {
     set: SetAt<S, T>,
-    /// `(u32::MAX - size, value)`.
-    top: KeyspaceId<(u32, T), ()>,
+    top: Top<T>,
 }
 
 /// The builder slot of a [`RankedSetIndex`]: a [`SetSlot`] in all but
 /// what `define` keeps.
-pub struct RankedSetSlot<S: 'static, T: Data>(SetSlot<S, T>);
+pub struct RankedSetSlot<S: 'static, T: Data> {
+    set: SetSlot<S, T>,
+    top: OnceCell<Top<T>>,
+}
 
 impl<S: 'static, T: Data> RankedSetSlot<S, T> {
     /// Index each doc under the values `values` gives for its row.
@@ -394,14 +400,17 @@ impl<S: 'static, T: Data> RankedSetSlot<S, T> {
     ) where
         I: IntoIterator<Item = T>,
     {
-        self.0.define_as(from, values, true)
+        let name = format!("{}.top", self.set.core.name);
+        let top = self.set.core.build.borrow_mut().id(&name);
+        self.set.define_as(from, values, Some(top));
+        let _ = self.top.set(top);
     }
 }
 
 impl<S: 'static, T: Data> Deref for RankedSetSlot<S, T> {
     type Target = Grouped<T, Doc<S>>;
     fn deref(&self) -> &Grouped<T, Doc<S>> {
-        &self.0
+        &self.set
     }
 }
 
@@ -411,14 +420,19 @@ impl<S: 'static, T: Data> ViewDecl for RankedSetIndex<S, T> {
     type Read<'a> = RankedSetIndexRead<'a, S, T>;
 
     fn open(name: Arc<str>, build: &Shared) -> Self::Slot {
-        RankedSetSlot(SetIndex::open(name, build))
+        RankedSetSlot {
+            set: SetIndex::open(name, build),
+            top: OnceCell::new(),
+        }
     }
 
     fn finish(slot: Self::Slot) -> Self::Handle {
-        let set = SetIndex::finish(slot.0);
-        RankedAt {
-            set,
-            top: set.top.expect("a ranked slot defines its index ranked"),
+        match slot.top.into_inner() {
+            Some(top) => RankedAt {
+                set: SetIndex::finish(slot.set),
+                top,
+            },
+            None => slot.set.core.undefined(),
         }
     }
 
@@ -696,7 +710,7 @@ impl<'a, S: 'static, T: Data> SetIndexRead<'a, S, T> {
 /// values by size.
 pub struct RankedSetIndexRead<'a, S: 'static, T: 'static> {
     set: SetIndexRead<'a, S, T>,
-    top: KeyspaceId<(u32, T), ()>,
+    top: Top<T>,
 }
 
 impl<S, T> Clone for RankedSetIndexRead<'_, S, T> {

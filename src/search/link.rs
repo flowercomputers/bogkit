@@ -85,7 +85,7 @@ impl<C: 'static, P: 'static> LinkSlot<C, P> {
             &format!("{name}.down"),
             &[node],
             Box::new(|parent: &Doc<P>, out| out.push(*parent)),
-            false,
+            None,
         );
         let head = Rows::rooted(Root::at(node), build.clone(), name.clone(), None);
         let _ = self.head.set(head);

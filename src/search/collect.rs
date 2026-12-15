@@ -126,13 +126,18 @@ impl<T: Ord> Least<T> {
     }
 }
 
-/// A sort key in the order a page wants it: ascending or descending,
-/// docs without a value last either way.
+/// A sort key: a doc's value, docs without one after every doc with.
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
-enum Key<T> {
-    Asc(T),
-    Desc(Reverse<T>),
+enum Key<V> {
+    Value(V),
     Missing,
+}
+
+/// The docs kept for a page, least first in the page's order: by value,
+/// or by value reversed.
+enum Kept<S: 'static, T: Data> {
+    Asc(Least<(Key<T>, Doc<S>)>),
+    Desc(Least<(Key<Reverse<T>>, Doc<S>)>),
 }
 
 /// A page of the docs that fit, ordered by a [`Column`]'s value: the
@@ -143,9 +148,8 @@ enum Key<T> {
 /// [`Column`]: super::Column
 pub struct TopBy<'a, S: 'static, T: Data> {
     column: ColumnCursor<'a, S, T>,
-    desc: bool,
     offset: usize,
-    least: Least<(Key<T>, Doc<S>)>,
+    kept: Kept<S, T>,
 }
 
 impl<'a, S: 'static, T: Data> TopBy<'a, S, T> {
@@ -153,26 +157,63 @@ impl<'a, S: 'static, T: Data> TopBy<'a, S, T> {
     pub fn asc(column: ColumnCursor<'a, S, T>, limit: usize) -> Self {
         TopBy {
             column,
-            desc: false,
             offset: 0,
-            least: Least::new(limit),
+            kept: Kept::Asc(Least::new(limit)),
         }
     }
 
     /// The `limit` docs of greatest value.
     pub fn desc(column: ColumnCursor<'a, S, T>, limit: usize) -> Self {
         TopBy {
-            desc: true,
-            ..Self::asc(column, limit)
+            column,
+            offset: 0,
+            kept: Kept::Desc(Least::new(limit)),
         }
     }
 
     /// Skip the first `offset` docs of the order.
     pub fn offset(mut self, offset: usize) -> Self {
-        self.least.keep = self.least.keep - self.offset + offset;
+        let keep = match &mut self.kept {
+            Kept::Asc(least) => &mut least.keep,
+            Kept::Desc(least) => &mut least.keep,
+        };
+        *keep = *keep - self.offset + offset;
         self.offset = offset;
         self
     }
+}
+
+/// Keep `doc` under `value` if it is among the least, cloning the value
+/// only then: most docs of a long list are not kept. `beats` says
+/// whether a value comes before the worst one kept.
+fn keep<S, T: Clone, V: Ord>(
+    least: &mut Least<(Key<V>, Doc<S>)>,
+    doc: Doc<S>,
+    value: Option<&T>,
+    beats: impl Fn(&T, &V) -> bool,
+    key: impl Fn(T) -> V,
+) {
+    if let (Some(v), Some((Key::Value(worst), _))) = (value, least.heap.peek())
+        && least.heap.len() == least.keep
+        && !beats(v, worst)
+    {
+        return;
+    }
+    let value = value.map_or(Key::Missing, |v| Key::Value(key(v.clone())));
+    least.push((value, doc));
+}
+
+fn page<S, V: Ord, T>(
+    least: Least<(Key<V>, Doc<S>)>,
+    offset: usize,
+    value: impl Fn(V) -> T,
+) -> Vec<(Doc<S>, Option<T>)> {
+    let page = least.into_sorted().into_iter().skip(offset);
+    page.map(|(key, doc)| match key {
+        Key::Value(v) => (doc, Some(value(v))),
+        Key::Missing => (doc, None),
+    })
+    .collect()
 }
 
 impl<S: 'static, T: Data> Collector<S> for TopBy<'_, S, T> {
@@ -180,36 +221,18 @@ impl<S: 'static, T: Data> Collector<S> for TopBy<'_, S, T> {
 
     fn collect(&mut self, doc: Doc<S>) -> Result<()> {
         let value = self.column.get(doc)?;
-        // compare before cloning: most docs of a long list are not kept
-        if let (Some(v), Some((worst, _))) = (value, self.least.heap.peek())
-            && self.least.heap.len() == self.least.keep
-        {
-            let beaten = match worst {
-                Key::Asc(w) => v >= w,
-                Key::Desc(Reverse(w)) => v <= w,
-                Key::Missing => false,
-            };
-            if beaten {
-                return Ok(());
-            }
+        match &mut self.kept {
+            Kept::Asc(least) => keep(least, doc, value, |v, worst| v < worst, |v| v),
+            Kept::Desc(least) => keep(least, doc, value, |v, worst| *v > worst.0, Reverse),
         }
-        let key = match (value, self.desc) {
-            (None, _) => Key::Missing,
-            (Some(v), false) => Key::Asc(v.clone()),
-            (Some(v), true) => Key::Desc(Reverse(v.clone())),
-        };
-        self.least.push((key, doc));
         Ok(())
     }
 
     fn finish(self) -> Result<Self::Output> {
-        let page = self.least.into_sorted().into_iter().skip(self.offset);
-        Ok(page
-            .map(|(key, doc)| match key {
-                Key::Asc(v) | Key::Desc(Reverse(v)) => (doc, Some(v)),
-                Key::Missing => (doc, None),
-            })
-            .collect())
+        Ok(match self.kept {
+            Kept::Asc(least) => page(least, self.offset, |v| v),
+            Kept::Desc(least) => page(least, self.offset, |Reverse(v)| v),
+        })
     }
 }
 

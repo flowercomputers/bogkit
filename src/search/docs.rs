@@ -100,7 +100,7 @@ impl<S: 'static, K: Data, V: Data> DocsSlot<S, K, V> {
             &format!("{name}.live"),
             &[node],
             Box::new(|_: &(K, V), out| out.push(())),
-            false,
+            None,
         );
         let head = Rows::rooted(Root::at(node), build.clone(), name.clone(), None);
 
