@@ -113,6 +113,6 @@ mod tests {
         assert_eq!(stable(b"orders"), PINNED_ORDERS);
     }
 
-    const PINNED_EMPTY: u64 = 232177599295442350;
-    const PINNED_ORDERS: u64 = 9521259283322134423;
+    const PINNED_EMPTY: u64 = 232_177_599_295_442_350;
+    const PINNED_ORDERS: u64 = 9_521_259_283_322_134_423;
 }

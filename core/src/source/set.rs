@@ -1,6 +1,6 @@
 //! [`Set`]: distinct membership, a table of `()`.
 
-use super::{KeyspaceId, Mergeless, Key, OpDag, TableNode, DbTx, Result, Change, Codec, Retention, Value};
+use super::{Change, DbTx, Key, KeyspaceId, Mergeless, OpDag, Result, TableNode};
 
 /// Distinct membership: a [`Table`] of `()`.
 pub struct Set<T>(KeyspaceId<T, Mergeless<()>>);

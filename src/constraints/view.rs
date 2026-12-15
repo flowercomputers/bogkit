@@ -1,7 +1,9 @@
 //! Constraints on view slots: `reject` and `check` over the rows a
 //! transaction left in the view, after the graph ran.
 
-use super::{SlotCore, Data, Result, Arc, Shared, Rejected, MapSlot, GroupSlot, OrderedSlot, ValueSlot};
+use super::{
+    Arc, Data, GroupSlot, MapSlot, OrderedSlot, Rejected, Result, Shared, SlotCore, ValueSlot,
+};
 
 /// Constraints on view slots: post-graph `reject`/`check`.
 impl<K: Data, V: Data> SlotCore<K, V> {

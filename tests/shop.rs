@@ -750,7 +750,10 @@ fn a_keyed_distinct_is_read_in_place_and_published_once() {
 
     // a second copy changes nothing visible; taking both away does
     db.write(|tx| tx.tags.add((1, "blues".into()), 1)).unwrap();
-    assert_eq!(sub.try_recv().unwrap().unwrap().changes, [] as [(u64, std::string::String, i64); 0]);
+    assert_eq!(
+        sub.try_recv().unwrap().unwrap().changes,
+        [] as [(u64, std::string::String, i64); 0]
+    );
     db.write(|tx| tx.tags.remove((1, "jazz".into()), 2))
         .unwrap();
     assert_eq!(

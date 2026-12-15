@@ -98,7 +98,8 @@ mod removed {
 
     impl Declare for Before {
         fn declare(b: &mut BeforeBuilder) {
-            b.by_name.define(&b.users.unique_key(std::clone::Clone::clone));
+            b.by_name
+                .define(&b.users.unique_key(std::clone::Clone::clone));
             b.note_count.define(&b.notes.count());
         }
     }
@@ -113,7 +114,8 @@ mod removed {
 
     impl Declare for After {
         fn declare(b: &mut AfterBuilder) {
-            b.by_name.define(&b.users.unique_key(std::clone::Clone::clone));
+            b.by_name
+                .define(&b.users.unique_key(std::clone::Clone::clone));
         }
     }
 }

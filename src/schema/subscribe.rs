@@ -205,7 +205,7 @@ where
     M: Merge,
     V: PartialEq,
 {
-    fn commit(&self, d: raw::Delta<K, M>) -> Commit<(K, Change<V>)> {
+    fn commit(&self, d: &raw::Delta<K, M>) -> Commit<(K, Change<V>)> {
         let pick = &self.pick;
         let changes = d
             .changes
@@ -242,13 +242,13 @@ where
     V: PartialEq,
 {
     fn recv(&self) -> Option<Commit<(K, Change<V>)>> {
-        self.sub.recv().map(|d| self.commit(d))
+        self.sub.recv().map(|d| self.commit(&d))
     }
     fn try_recv(&self) -> Result<Option<Commit<(K, Change<V>)>>, Closed> {
-        Ok(self.sub.try_recv()?.map(|d| self.commit(d)))
+        Ok(self.sub.try_recv()?.map(|d| self.commit(&d)))
     }
     fn recv_timeout(&self, timeout: Duration) -> Result<Option<Commit<(K, Change<V>)>>, Closed> {
-        Ok(self.sub.recv_timeout(timeout)?.map(|d| self.commit(d)))
+        Ok(self.sub.recv_timeout(timeout)?.map(|d| self.commit(&d)))
     }
 }
 
@@ -258,7 +258,7 @@ pub(crate) struct Arranged<K, V> {
 }
 
 impl<K: Clone, V: Clone> Arranged<K, V> {
-    fn commit(&self, d: raw::Delta<(K, Edge<V>), Tally>) -> Commit<(K, V, Delta)> {
+    fn commit(d: &raw::Delta<(K, Edge<V>), Tally>) -> Commit<(K, V, Delta)> {
         let changes = d
             .changes
             .iter()
@@ -282,13 +282,13 @@ where
     V: OrderedCodec + Clone + Send + Sync + 'static,
 {
     fn recv(&self) -> Option<Commit<(K, V, Delta)>> {
-        self.sub.recv().map(|d| self.commit(d))
+        self.sub.recv().map(|d| Self::commit(&d))
     }
     fn try_recv(&self) -> Result<Option<Commit<(K, V, Delta)>>, Closed> {
-        Ok(self.sub.try_recv()?.map(|d| self.commit(d)))
+        Ok(self.sub.try_recv()?.map(|d| Self::commit(&d)))
     }
     fn recv_timeout(&self, timeout: Duration) -> Result<Option<Commit<(K, V, Delta)>>, Closed> {
-        Ok(self.sub.recv_timeout(timeout)?.map(|d| self.commit(d)))
+        Ok(self.sub.recv_timeout(timeout)?.map(|d| Self::commit(&d)))
     }
 }
 
@@ -299,7 +299,7 @@ pub(crate) struct Distinct<K, V> {
 }
 
 impl<K: Clone, V: Clone> Distinct<K, V> {
-    fn commit(&self, d: raw::Delta<(K, Edge<V>), Mergeless<Delta>>) -> Commit<(K, V, Delta)> {
+    fn commit(d: &raw::Delta<(K, Edge<V>), Mergeless<Delta>>) -> Commit<(K, V, Delta)> {
         let changes = d
             .changes
             .iter()
@@ -330,12 +330,12 @@ where
     V: OrderedCodec + Clone + Send + Sync + 'static,
 {
     fn recv(&self) -> Option<Commit<(K, V, Delta)>> {
-        self.sub.recv().map(|d| self.commit(d))
+        self.sub.recv().map(|d| Self::commit(&d))
     }
     fn try_recv(&self) -> Result<Option<Commit<(K, V, Delta)>>, Closed> {
-        Ok(self.sub.try_recv()?.map(|d| self.commit(d)))
+        Ok(self.sub.try_recv()?.map(|d| Self::commit(&d)))
     }
     fn recv_timeout(&self, timeout: Duration) -> Result<Option<Commit<(K, V, Delta)>>, Closed> {
-        Ok(self.sub.recv_timeout(timeout)?.map(|d| self.commit(d)))
+        Ok(self.sub.recv_timeout(timeout)?.map(|d| Self::commit(&d)))
     }
 }

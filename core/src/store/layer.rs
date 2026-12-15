@@ -1,14 +1,15 @@
 //! Committed data held in memory: layers of trees, and the version that names the current ones.
 
-use super::{ResidentSize, BTreeMap, Arc, Any, LayerIndexes, Map, Table};
+use super::{Any, Arc, BTreeMap, LayerIndexes, Map, ResidentSize, Table, codec::heap_size};
 
 /// Estimated bookkeeping a `BTreeMap` spends per entry beyond the key and
 /// value themselves.
 pub const ENTRY_OVERHEAD: usize = 16;
 
-/// Estimated resident bytes of one committed entry.
-pub fn resident_entry_bytes<K: ResidentSize, V: ResidentSize>(key: &K, value: &Option<V>) -> usize {
-    key.resident_size() + value.resident_size() + ENTRY_OVERHEAD
+/// Estimated resident bytes of one committed entry, measured as the tree
+/// holds it: an `Option<V>`, `None` being a tombstone.
+pub fn resident_entry_bytes<K: ResidentSize, V: ResidentSize>(key: &K, value: Option<&V>) -> usize {
+    key.resident_size() + size_of::<Option<V>>() + value.map_or(0, heap_size) + ENTRY_OVERHEAD
 }
 
 /// One committed keyspace in one epoch: every key the epoch wrote, with

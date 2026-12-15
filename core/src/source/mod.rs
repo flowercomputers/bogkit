@@ -51,6 +51,8 @@ macro_rules! handle {
                 self.0
             }
         }
+        // by hand: derive would bound the type parameters on Clone
+        #[allow(clippy::expl_impl_clone_on_copy)]
         impl<$($gen)*> Clone for $name<$($args)*> {
             fn clone(&self) -> Self {
                 *self

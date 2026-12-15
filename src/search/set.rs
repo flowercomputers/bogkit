@@ -653,7 +653,9 @@ impl<'a, S: 'static, T: Data> SetIndexRead<'a, S, T> {
         mut f: impl FnMut(&T, u64) -> bool,
     ) -> Result<()> {
         let range = (range.start_bound().cloned(), range.end_bound().cloned());
-        scan(self.at, self.h.dir, range, false, |v, d| f(v, u64::from(d.0)))
+        scan(self.at, self.h.dir, range, false, |v, d| {
+            f(v, u64::from(d.0))
+        })
     }
 
     /// How many values the index holds.

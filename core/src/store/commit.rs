@@ -1,6 +1,10 @@
 //! Committing a transaction, and reconciling derived state with the graph at open.
 
-use super::{Store, Any, Write, Deref, RangeBounds, IoContext, Codec, OrderedCodec, ResidentSize, EncodedBuilder, RunIndex, Merge, Publish, WriteTx, Result, PoisonError, map_with_capacity, encode_section, Arc, LayerIndexes, LayerTree, Relaxed, Layer, Version, INLINE_FOLD_LIMIT, Error, BTreeSet, Replay, Shared, StoreWriter, Map};
+use super::{
+    Arc, BTreeSet, Error, INLINE_FOLD_LIMIT, Layer, LayerIndexes, LayerTree, Map, PoisonError,
+    Relaxed, Replay, Result, Shared, Store, StoreWriter, Version, WriteTx, encode_section,
+    map_with_capacity,
+};
 
 impl Store {
     /// Commit `tx`: log it, then publish it to readers. Returns the epoch

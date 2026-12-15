@@ -1,6 +1,6 @@
 //! [`Multiset`]: rows with signed multiplicities, kept as counts.
 
-use super::{KeyspaceId, Tally, Key, OpDag, NodeRef, Bag, DbTx, Result, Delta};
+use super::{Bag, DbTx, Delta, Key, KeyspaceId, NodeRef, OpDag, Result, Tally};
 
 /// Rows with signed multiplicities, stored as each row's count; a row
 /// whose count returns to zero is gone. Its graph source gives the

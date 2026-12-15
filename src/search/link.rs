@@ -166,7 +166,9 @@ where
         let mut parents = self.parents().cursor();
         for child in children.iter() {
             if let Some(list) = parents.get(child)? {
-                list.iter().for_each(|p| f(*p));
+                for p in list {
+                    f(*p);
+                }
             }
         }
         Ok(())

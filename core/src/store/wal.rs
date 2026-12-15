@@ -1,6 +1,9 @@
 //! The write-ahead log: framing, the write buffer and segments.
 
-use super::{FORMAT, PathBuf, File, varint, checksum, Result, RangeBounds, IoContext, Write, Path, Manifest, Segment, OpenOptions, EncodedBuilder, RunIndex};
+use super::{
+    FORMAT, File, IoContext, Manifest, OpenOptions, Path, PathBuf, Result, Segment, Write,
+    checksum, varint,
+};
 
 /// The most the WAL's write buffer keeps allocated once it is written
 /// out.

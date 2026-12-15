@@ -541,7 +541,7 @@ where
         while !self.done {
             match self.next_entry() {
                 Ok(Some((k, Some(v)))) => return Some(Ok((k, v))),
-                Ok(Some((_, None))) => continue,
+                Ok(Some((_, None))) => {}
                 Ok(None) => self.done = true,
                 Err(e) => return Some(Err(self.fail(e))),
             }

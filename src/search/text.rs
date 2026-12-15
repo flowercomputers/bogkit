@@ -897,7 +897,7 @@ impl<'a, S: 'static, Tok: Tokenizer> TextRead<'a, S, Tok> {
                 next += 1;
             }
             active.retain(|(_, b)| b.last >= pt);
-            per_term.iter_mut().for_each(|e| *e = (0, u32::MAX));
+            per_term.fill((0, u32::MAX));
             for (t, b) in &active {
                 let e = &mut per_term[*t];
                 e.0 += b.max_tf;

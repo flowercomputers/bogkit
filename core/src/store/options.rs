@@ -1,6 +1,6 @@
 //! Size limits, memory statistics and the durability policy.
 
-use super::{Any, Write, Deref, RangeBounds, IoContext, Codec, OrderedCodec, ResidentSize, EncodedBuilder, RunIndex, Merge, Publish, DEFAULT_BLOCK_SIZE, DEFAULT_GRAPH_RETAIN, Result, Error, Instant};
+use super::{DEFAULT_BLOCK_SIZE, DEFAULT_GRAPH_RETAIN, Error, Instant, Result};
 
 /// Size limits. Memory use is estimated with [`ResidentSize`].
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -94,6 +94,7 @@ impl StoreOptions {
     /// Mapped tables are not in that figure: their pages belong to the
     /// operating system, which takes them back when memory is short, and
     /// the limits beside them are rarely all reached at once.
+    #[must_use]
     pub fn resolved(&self) -> StoreOptions {
         let Some(budget) = self.memory_budget else {
             return *self;

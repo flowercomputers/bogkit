@@ -96,7 +96,7 @@ mod rebuild {
         fn fingerprint(&self) -> u64 {
             let mut fp = crate::dataflow::graph::Fingerprint::new();
             fp.write_u64(self.g.fingerprint());
-            fp.write_u64(self.modulus as u64);
+            fp.write_u64(u64::from(self.modulus));
             fp.finish()
         }
 
@@ -198,8 +198,8 @@ mod rebuild {
         for round in 0..4i64 {
             let rows: Vec<(u8, Option<i64>)> = (0..20u8)
                 .map(|k| {
-                    let v = (k as i64 * 7 + round) % 5 != 0;
-                    (k, v.then_some(k as i64 * 10 + round))
+                    let v = (i64::from(k) * 7 + round) % 5 != 0;
+                    (k, v.then_some(i64::from(k) * 10 + round))
                 })
                 .collect();
             for &(k, v) in &rows {

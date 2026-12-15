@@ -1,6 +1,6 @@
 //! [`Unique`]: at most one row per key, as an operator.
 
-use super::{State, Debug, WriteTx, Result, When, Rejected, Change, Nary, DeclareKeyspace};
+use super::{Change, Debug, DeclareKeyspace, Nary, Rejected, Result, State, When, WriteTx};
 use crate::stream::prelude::*;
 
 /// Keeps each key's one row in `output`, refusing the transaction when a

@@ -49,7 +49,8 @@ impl Declare for Ledger {
         b.transactions.foreign_key(&b.users, |t| t.from);
         b.transactions.foreign_key(&b.users, |t| t.to);
         b.mint.foreign_key(&b.users, |m| m.user);
-        b.money_supply.define(&b.mint.map(|m| i128::from(m.amt)).sum());
+        b.money_supply
+            .define(&b.mint.map(|m| i128::from(m.amt)).sum());
         let sent = b.transactions.key_by(|t| t.from);
         let received = b.transactions.key_by(|t| t.to);
         let minted = b.mint.key_by(|m| m.user);

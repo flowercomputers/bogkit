@@ -70,6 +70,7 @@ impl<S: State, O: Clone + Send + 'static, F> Aggregate<S, O, F> {
 
     /// Hand the logic only part of each group; it must be correct on that
     /// part alone.
+    #[must_use]
     pub fn reading(mut self, take: Take) -> Self {
         self.take = take;
         self
@@ -188,6 +189,7 @@ impl<S: State, O: Ord, F> ReduceMany<S, O, F> {
     }
 
     /// See [`Aggregate::reading`].
+    #[must_use]
     pub fn reading(mut self, take: Take) -> Self {
         self.take = take;
         self

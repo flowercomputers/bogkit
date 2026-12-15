@@ -1,6 +1,9 @@
 //! Opening an existing directory: loading tables and replaying the WAL.
 
-use super::{Path, Manifest, Result, Set, IoContext, fs, RangeBounds, MANIFEST_TMP, Map, Any, Error, FrameError, KeyspaceDecl, BTreeSet, Arc, Table, EncodedBuilder, RunIndex, WAL_MAGIC, FORMAT, parse_frame, parse_section};
+use super::{
+    Any, Arc, BTreeSet, Error, FORMAT, FrameError, IoContext, KeyspaceDecl, MANIFEST_TMP, Manifest,
+    Map, Path, Result, Set, Table, WAL_MAGIC, fs, parse_frame, parse_section,
+};
 
 /// Delete WAL segments and checkpoints the manifest does not name, and any
 /// half-written manifest. A crash between creating a file and naming it,

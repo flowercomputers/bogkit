@@ -26,6 +26,7 @@ const WORDS: usize = 1024;
 /// ascending and a `len` equal to its words' count. Two containers are
 /// equal when they have the same members, whatever their forms: between
 /// 2048 and 4096 members a container may be in either.
+#[must_use]
 #[derive(Clone, Debug)]
 pub enum Container {
     /// Strictly ascending, at most 4096 of them.
@@ -452,6 +453,7 @@ impl Codec for Container {
 /// and [`and_not`](Self::and_not), a container at a time; sets of
 /// different spaces do not combine, since a number means a different
 /// doc in each.
+#[must_use]
 pub struct Bitmap<S> {
     /// By high bits, ascending; none empty.
     chunks: Vec<(u16, Arc<Container>)>,
@@ -936,9 +938,9 @@ mod tests {
         let bytes = |members: &[u16]| {
             let mut out = vec![0];
             out.extend_from_slice(&(members.len() as u16).to_le_bytes());
-            members
-                .iter()
-                .for_each(|x| out.extend_from_slice(&x.to_le_bytes()));
+            for x in members {
+                out.extend_from_slice(&x.to_le_bytes());
+            }
             out
         };
         let decode = |b: Vec<u8>| Container::decode(&mut &b[..]);

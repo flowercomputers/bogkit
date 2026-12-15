@@ -379,12 +379,12 @@ fn aggregate_recomputes_each_group() {
         |g, l| {
             let a = g.nary_with(&[l], |s| {
                 reduce::aggregate(s[0].clone(), SUMS, |_: &u8, vals: &[(u8, Delta)]| {
-                    vals.iter().map(|(v, d)| *v as i64 * d).sum::<i64>()
+                    vals.iter().map(|(v, d)| i64::from(*v) * d).sum::<i64>()
                 })
             });
             flat(g, a)
         },
-        |vals| vec![vals.iter().map(|(v, d)| *v as i64 * d).sum::<i64>()],
+        |vals| vec![vals.iter().map(|(v, d)| i64::from(*v) * d).sum::<i64>()],
     );
 }
 
@@ -469,7 +469,7 @@ struct Extra {
     first: Sink<(u8, u8)>,
     /// the two greatest
     last: Sink<(u8, u8)>,
-    /// `by_value` ⋈ each computed register: SameKey `with`, SameKey
+    /// `by_value` ⋈ each computed register: `SameKey` `with`, `SameKey`
     /// `left_with`, and the lookup
     regs: [RegSinks; 3],
 }
@@ -511,13 +511,13 @@ trait SinkOps {
 
 impl<T: Ord + Clone> SinkOps for Sink<T> {
     fn commit(&self) {
-        Sink::commit(self)
+        Sink::commit(self);
     }
     fn abort(&self) {
-        Sink::abort(self)
+        Sink::abort(self);
     }
     fn reset(&self) {
-        Sink::reset(self)
+        Sink::reset(self);
     }
 }
 
@@ -953,7 +953,7 @@ fn table_graph(version: u64, sinks: &Sinks) -> OpDag {
     );
     let whole = g.unary(whole, Flatten::default());
     g.nary(&[whole], sinks.with_groups.clone());
-    let wj = g.binary_with(with, r, |_, r: Stored<u8, Mergeless<u8>>| {
+    let wj = g.binary_with(with, r, |(), r: Stored<u8, Mergeless<u8>>| {
         Join::new(joined.clone(), r, |v: &u8, o: &u8, b: &u8| (*v, *o, *b))
     });
     g.nary(&[wj], sinks.with_join.clone());
@@ -992,15 +992,15 @@ fn table_graph(version: u64, sinks: &Sinks) -> OpDag {
     // from version 1 on, more consumers of the computed `with`, which
     // the first open of the version backfills from existing rows
     let x = &sinks.extra;
-    let m = g.binary_with(with, l, |_, ls| Semijoin::matching(joined.clone(), ls));
+    let m = g.binary_with(with, l, |(), ls| Semijoin::matching(joined.clone(), ls));
     g.nary(&[m], x.matching_left.clone());
-    let m = g.binary_with(l, with, |ls, _| Semijoin::matching(ls, joined.clone()));
+    let m = g.binary_with(l, with, |ls, ()| Semijoin::matching(ls, joined.clone()));
     g.nary(&[m], x.matching_right.clone());
-    let j = g.binary_with(with, by_value, |_, bv| {
+    let j = g.binary_with(with, by_value, |(), bv| {
         Join::new(joined.clone(), bv, |v: &u8, o: &u8, k: &u8| (*v, *o, *k))
     });
     g.nary(&[j], x.join_left.clone());
-    let j = g.binary_with(by_value, with, |bv, _| {
+    let j = g.binary_with(by_value, with, |bv, ()| {
         Join::new(bv, joined.clone(), |v: &u8, k: &u8, o: &u8| (*v, *k, *o))
     });
     g.nary(&[j], x.join_right.clone());
@@ -1116,7 +1116,7 @@ fn with_register<RS>(
     let min = g.nary(&[with], reduce::min(joined.clone(), min_id));
     let min = g.unary(min, Flatten::default());
     g.nary(&[min], sinks.min.clone());
-    let m = g.binary_with(l, with, |ls, _| Semijoin::matching(ls, joined));
+    let m = g.binary_with(l, with, |ls, ()| Semijoin::matching(ls, joined));
     g.nary(&[m], sinks.matching.clone());
 }
 

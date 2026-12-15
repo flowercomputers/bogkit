@@ -561,7 +561,7 @@ impl OpDag {
             kind,
             name,
             parents: parents.into(),
-            children: Default::default(),
+            children: SmallVec::default(),
             out,
             state,
             held: 0,
@@ -910,7 +910,7 @@ mod tests {
         g.run(&mut store.begin().unwrap());
 
         assert!(g.pending.is_empty());
-        assert!(g.touched.is_empty());
+        assert_eq!(g.touched, [] as [usize; 0]);
         for n in &g.nodes {
             assert_eq!(n.out.len(), 0, "outputs are cleared after a run");
         }

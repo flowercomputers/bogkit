@@ -1,6 +1,6 @@
 //! [`Cell`]: one value, a table keyed by `()`.
 
-use super::{Value, KeyspaceId, Mergeless, OpDag, TableNode, DbTx, Result};
+use super::{DbTx, KeyspaceId, Mergeless, OpDag, Result, TableNode, Value};
 
 /// One value: a [`Table`] keyed by `()`.
 pub struct Cell<V: Value>(KeyspaceId<(), Mergeless<V>>);

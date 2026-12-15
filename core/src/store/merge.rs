@@ -298,7 +298,7 @@ pub enum Change<M: Merge> {
 }
 impl<M: Merge> Clone for Change<M> {
     fn clone(&self) -> Self {
-        use Change::{Insert, Delete, Replace, Modify};
+        use Change::{Delete, Insert, Modify, Replace};
         match self {
             Insert(v) => Insert(v.clone()),
             Delete(v) => Delete(v.clone()),
@@ -338,8 +338,10 @@ impl<M: Merge> Change<M> {
             Change::Modify(_) => unreachable!("Modify has no materialized value"),
         }
     }
+    // the arms are kept as a table by the left operand
+    #[allow(clippy::match_same_arms)]
     pub fn compose(self, next: Self) -> Option<Self> {
-        use Change::{Insert, Delete, Replace, Modify};
+        use Change::{Delete, Insert, Modify, Replace};
         Some(match (self, next) {
             (Insert(_), Delete(_)) => return None,
             (Insert(_), Insert(b) | Replace(_, b)) => Insert(b),

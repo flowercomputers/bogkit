@@ -1,7 +1,14 @@
 //! Declaring keyspaces and opening a store.
 
-use super::{DurabilityPolicy, PathBuf, Map, KeyspaceDecl, StoreOptions, Any, Write, Deref, RangeBounds, IoContext, Codec, OrderedCodec, ResidentSize, EncodedBuilder, RunIndex, Merge, Publish, KeyspaceId, type_name, keyspace_layout, replay_section, write_run, measure_tree, fold_trees, fold_into, add_encoded, IndexKind, Result, Store, WriteTx, Error, Fingerprint, Never, Manifest, StoreWriter, Replayed, fs, OpenOptions, TryLockError, manifest, BTreeSet, sweep_orphans, open_tables, replay, Wal, new_segment, WAL_MAGIC, InstallError};
+use super::{
+    BTreeSet, Codec, DurabilityPolicy, Error, Fingerprint, IndexKind, InstallError, IoContext,
+    KeyspaceDecl, KeyspaceId, Manifest, Map, Merge, Never, OpenOptions, OrderedCodec, PathBuf,
+    Replayed, Result, RunIndex, Store, StoreOptions, StoreWriter, TryLockError, WAL_MAGIC, Wal,
+    WriteTx, add_encoded, fold_into, fold_trees, fs, keyspace_layout, manifest, measure_tree,
+    new_segment, open_tables, replay, replay_section, sweep_orphans, type_name, write_run,
+};
 
+#[must_use]
 pub struct StoreBuilder {
     pub(super) durability_policy: DurabilityPolicy,
     pub(super) dir: Option<PathBuf>,

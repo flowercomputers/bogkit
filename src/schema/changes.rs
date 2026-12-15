@@ -18,6 +18,7 @@ use super::subscribe::{Change, Commit, Subscription};
 /// A change that can be undone by applying another.
 pub trait Invert {
     /// The change that undoes this one.
+    #[must_use]
     fn invert(self) -> Self;
 }
 
@@ -54,6 +55,7 @@ pub trait ChangeSet: Sized {
     fn is_empty(&self) -> bool;
 
     /// The changes that undo these, under the same epoch.
+    #[must_use]
     fn invert(self) -> Self;
 
     fn encode_into(&self, out: &mut Vec<u8>);

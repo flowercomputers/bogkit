@@ -150,35 +150,37 @@ impl Manifest {
     }
 
     pub fn encode(&self) -> String {
+        use std::fmt::Write as _;
+
         let mut s = String::new();
         s.push_str(HEADER);
-        s.push_str(&format!("\nformat\t{FORMAT}\n"));
-        s.push_str(&format!("next-file\t{}\n", self.next_file));
+        let _ = writeln!(s, "\nformat\t{FORMAT}");
+        let _ = writeln!(s, "next-file\t{}", self.next_file);
         for (id, (key, merge)) in &self.keyspaces {
             let role = if self.derived.contains(id) {
                 "\tderived"
             } else {
                 ""
             };
-            s.push_str(&format!("keyspace\t{id}\t{key}\t{merge}{role}\n"));
+            let _ = writeln!(s, "keyspace\t{id}\t{key}\t{merge}{role}");
         }
         for (id, layout) in &self.layouts {
-            s.push_str(&format!("layout\t{id}\t{layout:016x}\n"));
+            let _ = writeln!(s, "layout\t{id}\t{layout:016x}");
         }
         if let Some(fp) = self.graph {
-            s.push_str(&format!("graph\t{fp:016x}\n"));
+            let _ = writeln!(s, "graph\t{fp:016x}");
         }
         for (id, epoch) in &self.floors {
-            s.push_str(&format!("floor\t{id}\t{epoch}\n"));
+            let _ = writeln!(s, "floor\t{id}\t{epoch}");
         }
         for c in &self.checkpoints {
-            s.push_str(&format!("checkpoint\t{}\t{}\n", c.number, c.epoch));
+            let _ = writeln!(s, "checkpoint\t{}\t{}", c.number, c.epoch);
         }
         for seg in &self.segments {
-            match seg.sealed {
-                Some(len) => s.push_str(&format!("wal\t{}\tsealed\t{len}\n", seg.number)),
-                None => s.push_str(&format!("wal\t{}\tactive\n", seg.number)),
-            }
+            let _ = match seg.sealed {
+                Some(len) => writeln!(s, "wal\t{}\tsealed\t{len}", seg.number),
+                None => writeln!(s, "wal\t{}\tactive", seg.number),
+            };
         }
         s
     }

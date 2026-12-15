@@ -1,6 +1,9 @@
 //! State only the writer touches, and the guard a write transaction holds on it.
 
-use super::{PathBuf, Manifest, Wal, DurabilityPolicy, Instant, Error, Result, Arc, Path, IoContext, manifest, InstallError, Write, AtomicU64, Relaxed, MutexGuard, Deref};
+use super::{
+    Arc, AtomicU64, Deref, DurabilityPolicy, Error, InstallError, Instant, IoContext, Manifest,
+    MutexGuard, Path, PathBuf, Relaxed, Result, Wal, manifest,
+};
 
 /// State only the writer touches. Held locked for the life of a
 /// [`WriteTx`], which is what makes the store single-writer.

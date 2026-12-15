@@ -137,7 +137,7 @@ fn attempts_nest() {
 fn a_long_run_of_attempts_matches_a_model() {
     let db = Bank::memory().build().unwrap();
     let mut model: BTreeMap<u64, i64> = BTreeMap::new();
-    let mut seed = 0x9e3779b97f4a7c15u64;
+    let mut seed = 0x9e37_79b9_7f4a_7c15_u64;
     let mut rng = move || {
         seed ^= seed << 13;
         seed ^= seed >> 7;

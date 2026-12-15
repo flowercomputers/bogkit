@@ -1,6 +1,9 @@
 //! Checkpoints: writing memory layers out as a table.
 
-use super::{Shared, Result, PoisonError, RangeBounds, Checkpoint, Write, new_segment, Arc, Version, RunIndex, Layer, Relaxed, EncodedBuilder, Segment, fs, Path, Table, TableBuilder, BuiltIndexes, BTreeSet, Any, RunIndexing, OrderedCodec};
+use super::{
+    Any, Arc, BTreeSet, BuiltIndexes, Checkpoint, Layer, Path, PoisonError, Relaxed, Result,
+    RunIndexing, Segment, Shared, Table, TableBuilder, Version, fs, new_segment,
+};
 
 impl Shared {
     /// Write everything committed since the last checkpoint to a new table,

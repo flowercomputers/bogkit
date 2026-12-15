@@ -33,14 +33,20 @@ mod writer;
 
 pub use builder::*;
 use compact::{BuiltIndexes, RunIndexing};
-use keyspace::{KeyspaceDecl, keyspace_layout, replay_section, write_run, measure_tree, fold_trees, fold_into, add_encoded};
-use layer::{Resident, ENTRY_OVERHEAD, resident_entry_bytes, Version, Layer, LayerTree, INLINE_FOLD_LIMIT, fold_plan};
+use keyspace::{
+    KeyspaceDecl, add_encoded, fold_into, fold_trees, keyspace_layout, measure_tree,
+    replay_section, write_run,
+};
+use layer::{
+    ENTRY_OVERHEAD, INLINE_FOLD_LIMIT, Layer, LayerTree, Resident, Version, fold_plan,
+    resident_entry_bytes,
+};
 use maintenance::Maintenance;
 pub use options::*;
-use recovery::{Replayed, sweep_orphans, open_tables, replay};
+use recovery::{Replayed, open_tables, replay, sweep_orphans};
 pub use snapshot::*;
-use wal::{Wal, new_segment, WAL_MAGIC, encode_section, FrameError, parse_frame, parse_section};
-use writer::{WriterGuard, StoreWriter, thread_tag};
+use wal::{FrameError, WAL_MAGIC, Wal, encode_section, new_segment, parse_frame, parse_section};
+use writer::{StoreWriter, WriterGuard, thread_tag};
 
 pub mod codec;
 pub mod cursor;

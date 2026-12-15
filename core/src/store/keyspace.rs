@@ -1,6 +1,9 @@
 //! What the store knows of each keyspace: its types, erased, and the typed work done through them.
 
-use super::{OrderedCodec, Merge, Codec, codec, EncodedBuilder, RunIndex, Any, Result, DecodeError, LayerTree, IndexKind, Trust, ResidentSize, Resident, resident_entry_bytes, Arc, btree_map, RangeBounds};
+use super::{
+    Any, Arc, Codec, DecodeError, IndexKind, LayerTree, Merge, OrderedCodec, Resident,
+    ResidentSize, Result, Trust, btree_map, codec, resident_entry_bytes,
+};
 
 /// The layout of a keyspace's rows: its key's, how its values merge,
 /// and its value's. See [`Layout`](codec::Layout).
@@ -140,7 +143,7 @@ where
             }
             if !M::consider_delete(&sum) {
                 let sum = Some(sum);
-                bytes += resident_entry_bytes(k, &sum);
+                bytes += resident_entry_bytes(k, sum.as_ref());
                 merged.push((k.clone(), sum));
             }
             continue;
@@ -151,7 +154,7 @@ where
         if drop_tombstones && v.is_none() {
             continue;
         }
-        bytes += resident_entry_bytes(k, v);
+        bytes += resident_entry_bytes(k, v.as_ref());
         merged.push((k.clone(), v.clone()));
     }
     LayerTree {
@@ -193,14 +196,14 @@ where
         for (k, amount) in newer {
             match tree.entry(k) {
                 btree_map::Entry::Vacant(e) => {
-                    bytes += resident_entry_bytes(e.key(), &amount);
+                    bytes += resident_entry_bytes(e.key(), amount.as_ref());
                     e.insert(amount);
                 }
                 btree_map::Entry::Occupied(mut e) => {
                     let sum = e.get_mut().as_mut().expect("an amount");
                     M::add(sum, amount.as_ref().expect("an amount"));
                     if M::consider_delete(sum) {
-                        bytes -= resident_entry_bytes(e.key(), e.get());
+                        bytes -= resident_entry_bytes(e.key(), e.get().as_ref());
                         e.remove();
                     }
                 }
@@ -212,14 +215,14 @@ where
     for (k, v) in newer {
         if drop_tombstones && v.is_none() {
             if let Some(old) = tree.remove(&k) {
-                bytes -= resident_entry_bytes(&k, &old);
+                bytes -= resident_entry_bytes(&k, old.as_ref());
             }
             continue;
         }
-        bytes += resident_entry_bytes(&k, &v);
+        bytes += resident_entry_bytes(&k, v.as_ref());
         match tree.get_mut(&k) {
             Some(slot) => {
-                bytes -= resident_entry_bytes(&k, slot);
+                bytes -= resident_entry_bytes(&k, slot.as_ref());
                 *slot = v;
             }
             None => {
@@ -239,7 +242,7 @@ where
     tree.downcast_ref::<Resident<K, V>>()
         .expect("tree has the registered type")
         .iter()
-        .map(|(k, v)| resident_entry_bytes(k, v))
+        .map(|(k, v)| resident_entry_bytes(k, v.as_ref()))
         .sum()
 }
 

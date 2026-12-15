@@ -1119,7 +1119,7 @@ mod reverse_tests {
         }
 
         let names = [
-            Reverse("".to_string()),
+            Reverse(String::new()),
             Reverse("a".into()),
             Reverse("a\0".into()),
             Reverse("b".into()),
@@ -1369,7 +1369,7 @@ mod bytes_key_tests {
             let enc = ordered(key);
             let mut rest = &enc[..];
             assert_eq!(&<(Vec<u8>, u8)>::decode_ordered(&mut rest).unwrap(), key);
-            assert!(rest.is_empty());
+            assert_eq!(rest, []);
         }
     }
 }

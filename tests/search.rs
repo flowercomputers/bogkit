@@ -84,7 +84,10 @@ fn bm25_ranks_and_boolean_matches() {
         // boolean AND
         assert_eq!(s.matching_all("blue coltrane").unwrap(), vec![blue_train]);
         assert_eq!(s.matching_all("blue jazz").unwrap(), vec![kind_of_blue]);
-        assert_eq!(s.matching_all("blue nope").unwrap(), [] as [bogkit::Id<Album>; 0]);
+        assert_eq!(
+            s.matching_all("blue nope").unwrap(),
+            [] as [bogkit::Id<Album>; 0]
+        );
         assert_eq!(s.matching_all("").unwrap(), [] as [bogkit::Id<Album>; 0]);
 
         // completion by document frequency, then alphabetically
@@ -143,8 +146,14 @@ fn updates_and_removals_retract_cleanly() {
     db.read(|r| {
         assert_eq!(r.search.len().unwrap(), 0);
         assert_eq!(r.search.avg_len().unwrap(), 0.0);
-        assert_eq!(r.search.search("coltrane", 5).unwrap(), [] as [(bogkit::Id<Album>, f64); 0]);
-        assert_eq!(r.search.complete("", 5).unwrap(), [] as [(std::string::String, usize); 0]);
+        assert_eq!(
+            r.search.search("coltrane", 5).unwrap(),
+            [] as [(bogkit::Id<Album>, f64); 0]
+        );
+        assert_eq!(
+            r.search.complete("", 5).unwrap(),
+            [] as [(std::string::String, usize); 0]
+        );
         assert_eq!(r.search.doc_len(&blue_train).unwrap(), 0);
         assert!(r.term_docs.is_empty().unwrap());
     });
@@ -314,7 +323,8 @@ fn block_max_top_k_matches_brute_force() {
             "eps zeta eta theta alpha",
         ] {
             // brute force over every posting of every term
-            let mut scores: std::collections::BTreeMap<u64, f64> = Default::default();
+            let mut scores: std::collections::BTreeMap<u64, f64> =
+                std::collections::BTreeMap::default();
             for term in query.split(' ') {
                 let df = r.search.doc_frequency(term).unwrap();
                 for (doc, tf) in r.search.postings(term).unwrap() {

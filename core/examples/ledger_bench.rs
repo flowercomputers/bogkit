@@ -101,7 +101,9 @@ fn ledger() -> OpDag {
     );
     let minted = g.nary(
         &[mint_rows],
-        FusedLinears::new(Map(|&(_, (user, amt)): &(u64, Mint)| (user, i128::from(amt)))),
+        FusedLinears::new(Map(|&(_, (user, amt)): &(u64, Mint)| {
+            (user, i128::from(amt))
+        })),
     );
     let opened = g.nary(
         &[user_rows],

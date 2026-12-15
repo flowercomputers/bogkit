@@ -708,7 +708,7 @@ where
                     k.encode_ordered(out);
                     v.encode(out);
                 }
-                bytes += resident_entry_bytes(&k, &v);
+                bytes += resident_entry_bytes(&k, v.as_ref());
                 rows.push((k, v));
             },
         );
@@ -1083,7 +1083,7 @@ fn materialize<M: Merge>(old: Option<&M::Value>, change: Change<M>) -> Option<Ch
 where
     M::Value: PartialEq,
 {
-    use Change::{Modify, Insert, Replace, Delete};
+    use Change::{Delete, Insert, Modify, Replace};
     let new = match change {
         Modify(d) => {
             let mut v = old.cloned().unwrap_or_else(M::base);
@@ -1208,7 +1208,7 @@ mod tests {
         let mut tx = store.begin().unwrap();
         let mut ks = tx.keyspace(KS);
         for k in 1..=4 {
-            ks.absorb(k, Change::Insert(k as i64 * 10)).unwrap();
+            ks.absorb(k, Change::Insert(i64::from(k) * 10)).unwrap();
         }
         store.finish(tx).unwrap();
 

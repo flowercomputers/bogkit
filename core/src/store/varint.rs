@@ -52,7 +52,7 @@ mod tests {
 
     #[test]
     fn round_trips_at_every_width_and_stops_at_the_end() {
-        for n in [0, 1, 127, 128, 300, u32::MAX as u64, u64::MAX] {
+        for n in [0, 1, 127, 128, 300, u64::from(u32::MAX), u64::MAX] {
             let mut out = Vec::new();
             put(&mut out, n);
             let (b, len) = bytes(n);

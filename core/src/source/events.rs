@@ -1,6 +1,8 @@
 //! [`Events`]: an append-only log keyed by minted ids, with retention.
 
-use super::{Codec, Value, Key, KeyspaceId, Id, Mergeless, OpDag, TableNode, DbTx, Result, Change, WriteTx, Bound};
+use super::{
+    Bound, Change, DbTx, Id, KeyspaceId, Mergeless, OpDag, Result, TableNode, Value, WriteTx,
+};
 
 /// An append-only log: each row gets a minted [`Id`], increasing across
 /// commits and within one. What is kept is set with

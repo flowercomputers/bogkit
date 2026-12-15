@@ -1,7 +1,10 @@
 //! Constraints on source heads: `reject` and `check` at write time,
 //! `foreign_key` as dataflow, `unique_key` as an index the table checks.
 
-use super::{TableHead, Data, Rejected, Result, Error, Debug, Keyed, KeyspaceId, Mergeless, DeclareKeyspace, Alt, PhantomData, GroupedFeed, EventsHead, SetHead, CellHead, MultisetHead, Arc, Reject};
+use super::{
+    Alt, Arc, CellHead, Data, Debug, DeclareKeyspace, Error, EventsHead, GroupedFeed, Keyed,
+    KeyspaceId, Mergeless, MultisetHead, PhantomData, Reject, Rejected, Result, SetHead, TableHead,
+};
 
 /// Constraint methods every source head shares.
 macro_rules! head_constraints {

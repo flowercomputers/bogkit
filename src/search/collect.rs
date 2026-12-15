@@ -172,6 +172,7 @@ impl<'a, S: 'static, T: Data> TopBy<'a, S, T> {
     }
 
     /// Skip the first `offset` docs of the order.
+    #[must_use]
     pub fn offset(mut self, offset: usize) -> Self {
         let keep = match &mut self.kept {
             Kept::Asc(least) => &mut least.keep,
@@ -264,6 +265,7 @@ impl<'a, S: 'static, T: Data + std::hash::Hash> Facet<'a, S, T> {
     }
 
     /// Only the `n` most common values.
+    #[must_use]
     pub fn top(mut self, n: usize) -> Self {
         self.top = Some(n);
         self

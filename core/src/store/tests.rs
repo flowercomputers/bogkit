@@ -646,7 +646,7 @@ fn checkpoint_persists_commits_a_non_writing_policy_never_logged() {
         assert_eq!(store.checkpoint().unwrap(), Some(1));
         put(&store, &[(2, Some(20))]);
     }
-    assert!(manifest_of(&dir).segments.is_empty());
+    assert_eq!(manifest_of(&dir).segments, [] as [Segment; 0]);
     let store = open(&dir, DurabilityPolicy::RELAXED).unwrap();
     assert_eq!(read(&store, 1), Some(10));
     assert_eq!(read(&store, 2), None, "never logged, never checkpointed");
@@ -770,7 +770,7 @@ fn large_checkpoints_read_through_a_small_cache() {
             let mut tx = store.begin().unwrap();
             let mut ks = tx.keyspace(BIG);
             for &i in chunk {
-                ks.absorb(i, Change::Insert(i as i64 * 3)).unwrap();
+                ks.absorb(i, Change::Insert(i64::from(i) * 3)).unwrap();
             }
             store.finish(tx).unwrap();
         }
@@ -780,7 +780,10 @@ fn large_checkpoints_read_through_a_small_cache() {
     let store = build();
     let snap = store.snapshot();
     for i in (0..20_000u32).step_by(7) {
-        assert_eq!(snap.get(BIG, &i).unwrap().as_deref(), Some(&(i as i64 * 3)));
+        assert_eq!(
+            snap.get(BIG, &i).unwrap().as_deref(),
+            Some(&(i64::from(i) * 3))
+        );
     }
     assert_eq!(snap.get(BIG, &20_000).unwrap().as_deref(), None);
     assert_eq!(snap.get(KS, &1).unwrap().as_deref(), Some(&10));
@@ -813,7 +816,7 @@ fn a_tx_that_outgrows_its_limit_is_killed_and_commits_nothing() {
     let mut ks = tx.keyspace(KS);
     let mut killed = None;
     for k in 1..=255u8 {
-        if let Err(oom) = ks.absorb(k, Change::Insert(k as i64)) {
+        if let Err(oom) = ks.absorb(k, Change::Insert(i64::from(k))) {
             killed = Some((k, oom));
             break;
         }
@@ -887,7 +890,7 @@ fn crossing_the_wal_limit_checkpoints_automatically() {
     let store = open_with(&dir, DurabilityPolicy::RELAXED, |b| b.wal_limit(200)).unwrap();
     let n = 20u8;
     for i in 0..n {
-        put(&store, &[(i, Some(i as i64))]).unwrap();
+        put(&store, &[(i, Some(i64::from(i)))]).unwrap();
         assert!(
             store.stats().wal_bytes < 400,
             "commits wait at twice the limit"
@@ -901,11 +904,11 @@ fn crossing_the_wal_limit_checkpoints_automatically() {
     assert!(m.checkpointed() > 0);
     assert!(m.segments.len() == 1, "covered segments are retired");
     for i in 0..n {
-        assert_eq!(read(&store, i), Some(i as i64));
+        assert_eq!(read(&store, i), Some(i64::from(i)));
     }
     drop(store);
     let store = open(&dir, DurabilityPolicy::RELAXED).unwrap();
-    assert_eq!(read(&store, n - 1), Some(n as i64 - 1));
+    assert_eq!(read(&store, n - 1), Some(i64::from(n) - 1));
     drop(store);
     fs::remove_dir_all(&dir).unwrap();
 }
@@ -915,7 +918,7 @@ fn crossing_the_memtable_limit_checkpoints_even_without_a_wal() {
     let dir = tmpdir("auto-mem");
     let store = open_with(&dir, DurabilityPolicy::NONE, |b| b.memtable_limit(512)).unwrap();
     for i in 0..50u8 {
-        put(&store, &[(i, Some(i as i64))]);
+        put(&store, &[(i, Some(i64::from(i)))]);
         assert!(
             store.stats().memtable_bytes < 1024,
             "commits wait at twice the limit"
@@ -993,7 +996,7 @@ fn a_compressed_keyspace_takes_less_room_and_reads_back_either_way() {
         let mut tx = store.begin().unwrap();
         let mut ks = tx.keyspace(BIG);
         for i in 0..20_000u32 {
-            ks.absorb(i, Change::Insert(i as i64 * 3)).unwrap();
+            ks.absorb(i, Change::Insert(i64::from(i) * 3)).unwrap();
         }
         store.finish(tx).unwrap();
         store.checkpoint().unwrap();
@@ -1001,7 +1004,10 @@ fn a_compressed_keyspace_takes_less_room_and_reads_back_either_way() {
     let check = |store: &Store| {
         let snap = store.snapshot();
         for i in 0..20_000u32 {
-            assert_eq!(snap.get(BIG, &i).unwrap().as_deref(), Some(&(i as i64 * 3)));
+            assert_eq!(
+                snap.get(BIG, &i).unwrap().as_deref(),
+                Some(&(i64::from(i) * 3))
+            );
         }
         let all: Vec<(u32, i64)> = snap
             .range(BIG, ..)
@@ -1101,7 +1107,10 @@ fn tables_are_mapped_while_they_fit_and_the_plan_follows_the_reads() {
     let check = |store: &Store, keys: Range<u32>| {
         let snap = store.snapshot();
         for i in keys {
-            assert_eq!(snap.get(BIG, &i).unwrap().as_deref(), Some(&(i as i64 * 3)));
+            assert_eq!(
+                snap.get(BIG, &i).unwrap().as_deref(),
+                Some(&(i64::from(i) * 3))
+            );
         }
     };
     // two tables of a size
@@ -1111,7 +1120,7 @@ fn tables_are_mapped_while_they_fit_and_the_plan_follows_the_reads() {
             let mut tx = store.begin().unwrap();
             let mut ks = tx.keyspace(BIG);
             for i in half {
-                ks.absorb(i, Change::Insert(i as i64 * 3)).unwrap();
+                ks.absorb(i, Change::Insert(i64::from(i) * 3)).unwrap();
             }
             store.finish(tx).unwrap();
             store.checkpoint().unwrap();
@@ -1152,7 +1161,7 @@ fn tables_are_mapped_while_they_fit_and_the_plan_follows_the_reads() {
         let mut tx = store.begin().unwrap();
         let mut ks = tx.keyspace(BIG);
         for i in half {
-            ks.absorb(i, Change::Insert(i as i64 * 3)).unwrap();
+            ks.absorb(i, Change::Insert(i64::from(i) * 3)).unwrap();
         }
         store.finish(tx).unwrap();
         store.checkpoint().unwrap();
@@ -1172,10 +1181,7 @@ fn tables_are_mapped_while_they_fit_and_the_plan_follows_the_reads() {
     store.plan_tiers();
     let now = mapped(&store);
     assert_eq!(now, [!was[0], !was[1]], "the read table took the room");
-    assert_eq!(
-        store.stats().mapped_bytes,
-        sizes[if now[0] { 0 } else { 1 }]
-    );
+    assert_eq!(store.stats().mapped_bytes, sizes[usize::from(!now[0])]);
     // and nothing moves while the reads stay where they are
     check(&store, cold);
     store.plan_tiers();
@@ -1200,7 +1206,7 @@ fn filters_spare_reads_of_tables_without_the_key_or_the_group() {
     for half in 0..2u32 {
         let keys: Vec<_> = (half as u8..200)
             .step_by(2)
-            .map(|k| (k, Some(k as i64)))
+            .map(|k| (k, Some(i64::from(k))))
             .collect();
         put(&store, &keys);
         let mut tx = store.begin().unwrap();
@@ -1218,7 +1224,7 @@ fn filters_spare_reads_of_tables_without_the_key_or_the_group() {
     // a key is in one table: found in the newer, or filtered out of it
     // and found in the older
     for k in 0..200u8 {
-        assert_eq!(read(&store, k), Some(k as i64));
+        assert_eq!(read(&store, k), Some(i64::from(k)));
     }
     assert_eq!(read(&store, 250), None);
     let reads = store.read_stats();
@@ -1298,7 +1304,9 @@ fn a_failed_auto_checkpoint_is_reported_to_a_waiting_commit_and_retried() {
     let mut failed = None;
     for i in 0..20u8 {
         let mut tx = store.begin().unwrap();
-        tx.keyspace(KS).absorb(i, Change::Insert(i as i64)).unwrap();
+        tx.keyspace(KS)
+            .absorb(i, Change::Insert(i64::from(i)))
+            .unwrap();
         match store.finish(tx) {
             Ok(_) => {}
             Err(Error::AfterCommit { epoch, .. }) => {
@@ -1309,7 +1317,11 @@ fn a_failed_auto_checkpoint_is_reported_to_a_waiting_commit_and_retried() {
         }
     }
     let (i, epoch) = failed.expect("the limit was crossed");
-    assert_eq!(read(&store, i), Some(i as i64), "the commit still happened");
+    assert_eq!(
+        read(&store, i),
+        Some(i64::from(i)),
+        "the commit still happened"
+    );
     assert_eq!(store.snapshot().epoch(), epoch);
     assert_eq!(store.stats().tables, 0);
 
@@ -1366,7 +1378,7 @@ fn small_commits_fold_into_logarithmically_many_layers() {
     let mut model = BTreeMap::new();
     for i in 0..2000u32 {
         let k = (i % 251) as u8;
-        let v = (i % 7 != 0).then_some(i as i64);
+        let v = (i % 7 != 0).then_some(i64::from(i));
         put(&store, &[(k, v)]);
         match v {
             Some(v) => model.insert(k, v),
@@ -1460,7 +1472,7 @@ fn maintenance_races_commits_checkpoints_and_readers() {
 fn folding_without_tables_applies_deletes() {
     let store = mem();
     for k in 0..100u8 {
-        put(&store, &[(k, Some(k as i64))]);
+        put(&store, &[(k, Some(i64::from(k)))]);
     }
     for k in 0..100u8 {
         put(&store, &[(k, None)]);
@@ -1574,7 +1586,7 @@ fn batch_resolve_reads_each_block_at_most_once() {
     let mut tx = store.begin().unwrap();
     let mut ks = tx.keyspace(BIG);
     for i in 0..20_000u32 {
-        ks.absorb(i, Change::Insert(i as i64)).unwrap();
+        ks.absorb(i, Change::Insert(i64::from(i))).unwrap();
     }
     store.finish(tx).unwrap();
     store.checkpoint().unwrap();
@@ -1613,7 +1625,7 @@ fn too_many_tables_are_compacted_after_commits() {
         let store = open_with(&dir, DurabilityPolicy::RELAXED, opts).unwrap();
         for round in 0..6u8 {
             for i in 0..10u8 {
-                put(&store, &[(i, Some(round as i64 * 100 + i as i64))]);
+                put(&store, &[(i, Some(i64::from(round) * 100 + i64::from(i)))]);
                 // commits wait for compaction past twice the limit
                 assert!(store.stats().tables <= 6, "{:?}", store.stats());
             }
@@ -1650,7 +1662,7 @@ fn a_failed_compaction_is_reported_and_retried() {
     // no tables yet, so nothing can have been merged before this
     store.fail_merges.store(true, Relaxed);
     for i in 0..5u8 {
-        put(&store, &[(i, Some(i as i64))]);
+        put(&store, &[(i, Some(i64::from(i)))]);
         store.checkpoint().unwrap();
     }
     let err = store.quiesce().unwrap_err();
@@ -1806,7 +1818,7 @@ fn check_runs(store: &Store) -> (usize, usize) {
         assert_eq!(z.index(), Some(&want), "{z:?}");
         let all = (0..=255u8).filter(|k| r.get(k).unwrap().is_some()).count();
         assert_eq!(r.index().map(|r| r.0 as usize), Some(all));
-        tables += matches!(z.run, Run::Table { .. }) as usize;
+        tables += usize::from(matches!(z.run, Run::Table { .. }));
     }
     (zones.len(), tables)
 }
@@ -1819,7 +1831,7 @@ fn run_indexes_follow_runs_through_folds_checkpoints_and_compaction() {
     for round in 0..8u8 {
         for i in 0..12u8 {
             let k = i * 7 % 40 + round;
-            let v = (i % 4 != 3).then_some(round as i64);
+            let v = (i % 4 != 3).then_some(i64::from(round));
             put(&store, &[(k, v)]);
             match v {
                 Some(v) => model.insert(k, v),
@@ -1989,10 +2001,10 @@ fn layers_no_snapshot_can_see_fold_in_place() {
         let t = &v.layers[0].trees[&KS.raw()];
         let measured = (store.keyspaces[&KS.raw()].measure)(&*t.tree);
         assert_eq!(t.bytes, measured, "bytes stay exact");
-        Arc::as_ptr(&t.tree) as *const () as usize
+        Arc::as_ptr(&t.tree).cast::<()>() as usize
     };
     for i in 0..50u8 {
-        put(&store, &[(i, Some(i as i64))]);
+        put(&store, &[(i, Some(i64::from(i)))]);
     }
     store.quiesce().unwrap();
     let tree = base_tree(&store);
@@ -2211,7 +2223,7 @@ fn compacting_above_the_oldest_table_keeps_tombstones() {
     })
     .unwrap();
     // a big oldest table makes the newer two the cheapest window
-    let big: Vec<_> = (0..200u8).map(|i| (i, Some(i as i64))).collect();
+    let big: Vec<_> = (0..200u8).map(|i| (i, Some(i64::from(i)))).collect();
     put(&store, &big);
     store.checkpoint().unwrap();
     put(&store, &[(1, None)]);
@@ -2497,7 +2509,7 @@ fn a_shared_read_decodes_a_table_value_once_and_forgets_it_with_the_table() {
         }
         let mut sums = tx.keyspace(SUMS);
         for i in keys {
-            sums.add(i, i as i64 + 1).unwrap();
+            sums.add(i, i64::from(i) + 1).unwrap();
         }
         store.finish(tx).unwrap();
     };

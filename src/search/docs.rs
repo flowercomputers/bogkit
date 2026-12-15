@@ -61,7 +61,7 @@ pub struct DocsSlot<S: 'static, K: Data, V: Data> {
 impl<S: 'static, K: Data, V: Data> DocsSlot<S, K, V> {
     /// Number the keys of `from`.
     pub fn define(&self, from: &impl KeyedFeed<K, V>) {
-        self.number(from.inputs());
+        self.number(&from.inputs());
     }
 
     /// Number the keys of a stream that is a register without being
@@ -75,10 +75,10 @@ impl<S: 'static, K: Data, V: Data> DocsSlot<S, K, V> {
     /// The numbering is wrong, not checked, if two rows of a key are
     /// ever present at once.
     pub fn define_unique(&self, from: &impl GroupedFeed<K, V>) {
-        self.number(from.inputs());
+        self.number(&from.inputs());
     }
 
-    fn number(&self, inputs: Vec<NodeRef<Bag<(K, V)>>>) {
+    fn number(&self, inputs: &[NodeRef<Bag<(K, V)>>]) {
         self.core.defining();
         let (build, name) = (&self.core.build, &self.core.name);
         let mut b = build.borrow_mut();
@@ -87,7 +87,7 @@ impl<S: 'static, K: Data, V: Data> DocsSlot<S, K, V> {
             free: b.id(&format!("{name}.free")),
             next: b.id(&format!("{name}.next")),
         };
-        let node = b.graph.nary(&inputs, Number::new(at));
+        let node = b.graph.nary(inputs, Number::new(at));
         drop(b);
         let (keys, _) = column::build(
             build,

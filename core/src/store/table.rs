@@ -2405,7 +2405,7 @@ mod tests {
         );
         assert!(noisy.block_bytes > noisy.value_bytes);
         assert_eq!(t.plain_bytes(), plain.block_bytes + noisy.block_bytes);
-        assert!(t.index[&1].blocks.iter().all(|b| b.packed()));
+        assert!(t.index[&1].blocks.iter().all(super::BlockHandle::packed));
         assert!(t.index[&3].blocks.iter().all(|b| !b.packed()));
 
         let cache = BlockCache::new(1 << 20);

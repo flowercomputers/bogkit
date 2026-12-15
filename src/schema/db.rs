@@ -11,6 +11,7 @@ use crate::{
 };
 
 /// Configure and open a database of schema `S`.
+#[must_use]
 pub struct DbBuilder<S: Schema> {
     store: StoreBuilder,
     version: u64,

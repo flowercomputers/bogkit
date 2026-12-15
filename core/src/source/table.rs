@@ -1,6 +1,6 @@
 //! [`Table`]: one value per key, last writer wins.
 
-use super::{Value, KeyspaceId, Mergeless, Key, OpDag, TableNode, DbTx, Result, Change, Codec, Retention, Id};
+use super::{Change, DbTx, Id, Key, KeyspaceId, Mergeless, OpDag, Result, TableNode, Value};
 
 /// One value per key: upsert and delete, last writer wins.
 pub struct Table<K, V: Value>(KeyspaceId<K, Mergeless<V>>);
