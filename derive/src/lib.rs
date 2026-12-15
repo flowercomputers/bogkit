@@ -54,7 +54,7 @@ fn bind(fields: &Fields) -> (Ts, Vec<syn::Ident>) {
                 .collect();
             (quote! { ( #( #names, )* ) }, names)
         }
-        Fields::Unit => (Ts::new(), Vec::new()),
+        Fields::Unit => (quote! { {} }, Vec::new()),
     }
 }
 
