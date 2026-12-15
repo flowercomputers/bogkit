@@ -14,10 +14,39 @@ derive = ["dep:bogkit-derive"]
 bogkit-core = { path = "core" }
 bogkit-derive = { path = "derive", optional = true }
 
+[profile.release]
+lto = "fat"
+codegen-units = 1
+
 [[test]]
 name = "crash"
 harness = false
 
-[profile.release]
-lto = "fat"
-codegen-units = 1
+[lints]
+workspace = true
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+must_use_candidate = "allow"
+cast_possible_truncation = "allow"
+cast_possible_wrap = "allow"
+cast_precision_loss = "allow"
+cast_sign_loss = "allow"
+inline_always = "allow"
+items_after_statements = "allow"
+many_single_char_names = "allow"
+match_bool = "allow"
+similar_names = "allow"
+single_match_else = "allow"
+struct_excessive_bools = "allow"
+struct_field_names = "allow"
+too_many_lines = "allow"
+case_sensitive_file_extension_comparisons = "allow"
+match_same_arms = "allow"
+naive_bytecount = "allow"
+option_option = "allow"
+range_plus_one = "allow"
+trivially_copy_pass_by_ref = "allow"
+zero_sized_map_values = "allow"

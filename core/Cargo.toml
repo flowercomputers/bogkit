@@ -11,3 +11,6 @@ papaya = "0"
 rapidhash = "4"
 smallvec = "1"
 xorf = { version = "=0.13.0", default-features = false, features = ["binary-fuse"] }
+
+[lints]
+workspace = true
