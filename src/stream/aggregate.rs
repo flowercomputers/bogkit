@@ -178,6 +178,6 @@ where
     {
         let unit: Grouped<(), (K, V), _> =
             Rows::from_flow(self.flow.extend(KeyBy(|_: &(K, V)| ())));
-        unit.aggregate(move |_, rows| f(rows))
+        unit.aggregate(move |(), rows| f(rows))
     }
 }

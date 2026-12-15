@@ -205,7 +205,7 @@ impl<S: 'static, R: Data, T: Data> Sets<S, R, T> {
             chunks.extend(m.gained);
             chunks.sort_unstable();
             chunks.dedup();
-            let len = (old_len as i64 + m.len).max(0) as u32;
+            let len = (i64::from(old_len) + m.len).max(0) as u32;
             let new = (len > 0).then_some((len, chunks));
             let change = match (old, new) {
                 (None, None) => continue,
@@ -248,7 +248,7 @@ impl<S: 'static, R: Data, T: Data> Nary for Sets<S, R, T> {
 
     fn fingerprint(&self, fp: &mut Fingerprint) {
         fp.write_u64(self.at.bits.raw());
-        fp.write_u64(self.top.is_some() as u64);
+        fp.write_u64(u64::from(self.top.is_some()));
     }
 
     fn scratch(&mut self, release: bool) -> usize {
@@ -308,7 +308,7 @@ impl<S: 'static, T: Data> SetSlot<S, T> {
     ) where
         I: IntoIterator<Item = T>,
     {
-        self.define_as(from, values, None)
+        self.define_as(from, values, None);
     }
 
     fn define_as<R: Data, I>(
@@ -577,7 +577,7 @@ impl<'a, S: 'static, T: Data> SetIndexRead<'a, S, T> {
 
     /// How many docs have `value`.
     pub fn len(&self, value: &T) -> Result<u64> {
-        Ok(self.dir(value)?.map_or(0, |d| d.0 as u64))
+        Ok(self.dir(value)?.map_or(0, |d| u64::from(d.0)))
     }
 
     /// Whether `doc` has `value`.
@@ -653,7 +653,7 @@ impl<'a, S: 'static, T: Data> SetIndexRead<'a, S, T> {
         mut f: impl FnMut(&T, u64) -> bool,
     ) -> Result<()> {
         let range = (range.start_bound().cloned(), range.end_bound().cloned());
-        scan(self.at, self.h.dir, range, false, |v, d| f(v, d.0 as u64))
+        scan(self.at, self.h.dir, range, false, |v, d| f(v, u64::from(d.0)))
     }
 
     /// How many values the index holds.
@@ -740,8 +740,8 @@ impl<S: 'static, T: Data> RankedSetIndexRead<'_, S, T> {
             self.top,
             (Bound::Unbounded, Bound::Unbounded),
             false,
-            |k, _| {
-                all.push((k.1.clone(), (u32::MAX - k.0) as u64));
+            |k, ()| {
+                all.push((k.1.clone(), u64::from(u32::MAX - k.0)));
                 all.len() < n
             },
         )?;
@@ -769,13 +769,13 @@ impl<S: 'static, T: Data> RankedSetIndexRead<'_, S, T> {
                 self.top,
                 (from, Bound::Unbounded),
                 false,
-                |k, _| {
+                |k, ()| {
                     page.push(k.clone());
                     page.len() < 64
                 },
             )?;
             for (rank, value) in &page {
-                let size = (u32::MAX - rank) as u64;
+                let size = u64::from(u32::MAX - rank);
                 // nothing this small can displace the worst kept
                 if best.len() == n && best.peek().is_some_and(|w| w.0 > size) {
                     break 'walk;

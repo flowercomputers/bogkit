@@ -1,6 +1,6 @@
 //! [`Cell`]: one value, a table keyed by `()`.
 
-use super::*;
+use super::{Value, KeyspaceId, Mergeless, OpDag, TableNode, DbTx, Result};
 
 /// One value: a [`Table`] keyed by `()`.
 pub struct Cell<V: Value>(KeyspaceId<(), Mergeless<V>>);
@@ -13,7 +13,7 @@ impl<V: Value> Cell<V> {
     }
 
     pub fn get(&self, tx: &mut DbTx<'_>) -> Result<Option<V>> {
-        Ok(tx.table(self.0).get(&())?.map(|v| v.into_owned()))
+        Ok(tx.table(self.0).get(&())?.map(std::borrow::Cow::into_owned))
     }
 
     pub fn set(&self, tx: &mut DbTx<'_>, value: V) -> Result<()> {

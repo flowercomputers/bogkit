@@ -30,7 +30,7 @@ impl Declare for Bank {
         // checked after the graph runs: nobody but the mint (0) overdraws
         b.balances.reject(|acct, bal| *acct != 0 && *bal < 0);
         b.by_owner
-            .define(&b.accounts.unique_key(|name| name.clone()));
+            .define(&b.accounts.unique_key(std::clone::Clone::clone));
         b.transfer_count.define(&b.transfers.count());
     }
 }
@@ -77,7 +77,7 @@ fn a_failed_attempt_is_undone_and_the_rest_commits() {
             Ok(out)
         })
         .unwrap();
-    let ok: Vec<bool> = outcomes.iter().map(|r| r.is_ok()).collect();
+    let ok: Vec<bool> = outcomes.iter().map(std::result::Result::is_ok).collect();
     assert_eq!(ok, [true, false, false, false, false, true]);
     assert!(
         outcomes[2]

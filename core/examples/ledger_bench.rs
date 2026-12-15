@@ -89,19 +89,19 @@ fn ledger() -> OpDag {
 
     let supply = g.nary(
         &[mint_rows],
-        FusedLinears::new(Map(|&(_, (_, amt)): &(u64, Mint)| ((), amt as i128))),
+        FusedLinears::new(Map(|&(_, (_, amt)): &(u64, Mint)| ((), i128::from(amt)))),
     );
     g.nary(&[supply], Sum::<(), i128>::new(SUPPLY));
 
     let sent_received = g.nary(
         &[tx_rows],
         FusedLinears::new(FlatMap(|&(_, (from, to, amt)): &(u64, Transfer)| {
-            [(from, -(amt as i128)), (to, amt as i128)]
+            [(from, -i128::from(amt)), (to, i128::from(amt))]
         })),
     );
     let minted = g.nary(
         &[mint_rows],
-        FusedLinears::new(Map(|&(_, (user, amt)): &(u64, Mint)| (user, amt as i128))),
+        FusedLinears::new(Map(|&(_, (user, amt)): &(u64, Mint)| (user, i128::from(amt)))),
     );
     let opened = g.nary(
         &[user_rows],
@@ -166,7 +166,7 @@ fn usage() -> (f64, i64) {
         getrusage(0, r.as_mut_ptr());
         r.assume_init()
     };
-    let secs = |t: &Timeval| t.sec as f64 + t.usec as f64 / 1e6;
+    let secs = |t: &Timeval| t.sec as f64 + f64::from(t.usec) / 1e6;
     (secs(&r.utime) + secs(&r.stime), r.rest[0])
 }
 
@@ -248,7 +248,7 @@ fn main() {
         transfers as f64 / secs,
         txs as f64 / secs,
         cpu * 1e6 / transfers as f64,
-        rss as f64 / (1 << 20) as f64,
+        rss as f64 / f64::from(1 << 20),
     );
     // sanity: the ledger balances
     let supply = db.snapshot().get(SUPPLY, &()).unwrap().unwrap().1;

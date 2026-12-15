@@ -105,7 +105,7 @@ where
     }
 
     fn total(&self, tx: &mut WriteTx, key: &L::Key, when: When) -> Result<Delta> {
-        Ok(self.get(tx, key, when)?.is_some() as Delta)
+        Ok(Delta::from(self.get(tx, key, when)?.is_some()))
     }
 }
 

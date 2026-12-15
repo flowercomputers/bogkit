@@ -1,6 +1,6 @@
 //! Folding memory layers together.
 
-use super::*;
+use super::{Shared, PoisonError, fold_plan, RangeBounds, Arc, Version, BTreeMap, Layer, Write, LayerIndexes, EncodedBuilder, RunIndex, BTreeSet, map_with_capacity, LayerTree};
 
 impl Shared {
     /// Fold the layers [`fold_plan`] picks into one. Returns whether there

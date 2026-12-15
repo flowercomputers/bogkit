@@ -404,12 +404,12 @@ pub struct Read<'a, K, V> {
     reader: &'a dyn KeyedReader<K, V>,
 }
 
-impl<'a, K, V> Clone for Read<'a, K, V> {
+impl<K, V> Clone for Read<'_, K, V> {
     fn clone(&self) -> Self {
         *self
     }
 }
-impl<'a, K, V> Copy for Read<'a, K, V> {}
+impl<K, V> Copy for Read<'_, K, V> {}
 
 impl<'a, K: Data, V: Data> Read<'a, K, V> {
     pub(crate) fn new(reader: &'a dyn KeyedReader<K, V>, at: At<'a>) -> Self {
@@ -770,12 +770,12 @@ pub struct GroupRead<'a, K, V> {
     reader: &'a GroupReader<K, V>,
 }
 
-impl<'a, K, V> Clone for GroupRead<'a, K, V> {
+impl<K, V> Clone for GroupRead<'_, K, V> {
     fn clone(&self) -> Self {
         *self
     }
 }
-impl<'a, K, V> Copy for GroupRead<'a, K, V> {}
+impl<K, V> Copy for GroupRead<'_, K, V> {}
 
 impl<'a, K: Data, V: Data> GroupRead<'a, K, V> {
     pub(crate) fn new(reader: &'a GroupReader<K, V>, at: At<'a>) -> Self {

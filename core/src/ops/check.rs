@@ -6,7 +6,7 @@ use std::{error::Error as StdError, marker::PhantomData, sync::Arc};
 
 use crate::{
     dataflow::{Bag, Nary, Register},
-    store::merge::*,
+    store::merge::Merge,
     store::txn::WriteTx,
 };
 

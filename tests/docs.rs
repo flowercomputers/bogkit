@@ -218,7 +218,7 @@ fn check(db: &Db) {
                 }
                 let docs = chunked.entry(g.clone()).or_default();
                 c.for_each(|lo| {
-                    docs.insert(((hi as u32) << 16) | lo as u32);
+                    docs.insert((u32::from(hi) << 16) | u32::from(lo));
                 });
                 true
             })
@@ -233,7 +233,7 @@ fn check(db: &Db) {
                 .get(g)
                 .unwrap()
                 .iter()
-                .map(|d| d.number())
+                .map(bogkit::search::Doc::number)
                 .collect();
             assert_eq!(&got, docs, "chunks of {g}");
         }
@@ -330,7 +330,7 @@ fn check(db: &Db) {
             let got = r.credits.parents().get(of[id]).unwrap().unwrap_or_default();
             assert_eq!(got, want);
         }
-    })
+    });
 }
 
 #[test]
@@ -826,7 +826,7 @@ fn sets_across_chunks_and_forms() {
     check_pile(&db, &model);
     db.read(|r| {
         assert_eq!(r.item_docs.bound().unwrap(), bound);
-        assert_eq!(r.item_docs.len().unwrap(), bound as u64);
+        assert_eq!(r.item_docs.len().unwrap(), u64::from(bound));
     });
 }
 
@@ -1026,7 +1026,7 @@ fn check_family(db: &bogkit::Db<Family>, kids: &BTreeMap<u32, u32>, folks: &BTre
         // down then up lands within the folks started from
         let back = r.of.up(&r.of.down(&some).unwrap()).unwrap();
         assert_eq!(back.and_not(&some), Bitmap::new());
-    })
+    });
 }
 
 #[test]

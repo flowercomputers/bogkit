@@ -113,7 +113,7 @@ where
     fn state(&self) {}
 
     fn fingerprint(&self, fp: &mut crate::dataflow::graph::Fingerprint) {
-        fp.write_u64(self.anti as u64);
+        fp.write_u64(u64::from(self.anti));
     }
 
     fn scratch(&mut self, release: bool) -> usize {

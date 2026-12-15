@@ -37,7 +37,7 @@ pub enum Container {
 
 impl PartialEq for Container {
     fn eq(&self, other: &Self) -> bool {
-        use Container::*;
+        use Container::{Array, Bits};
         match (self, other) {
             (Array(a), Array(b)) => a == b,
             (Bits { len: a, words: x }, Bits { len: b, words: y }) => a == b && x == y,
@@ -131,7 +131,7 @@ impl Container {
                 let (w, bit) = (&mut words[x as usize >> 6], 1u64 << (x & 63));
                 let new = *w & bit == 0;
                 *w |= bit;
-                *len += new as u32;
+                *len += u32::from(new);
                 new
             }
         }
@@ -151,7 +151,7 @@ impl Container {
                 let (w, bit) = (&mut words[x as usize >> 6], 1u64 << (x & 63));
                 let was = *w & bit != 0;
                 *w &= !bit;
-                *len -= was as u32;
+                *len -= u32::from(was);
                 // well under the line, so a set that hovers at it does
                 // not change form with every write
                 if was && (*len as usize) < ARRAY_MAX / 2 {
@@ -219,7 +219,7 @@ impl Container {
 
     /// The members of both.
     pub fn and(&self, other: &Container) -> Container {
-        use Container::*;
+        use Container::{Array, Bits};
         match (self, other) {
             (Array(a), Array(b)) => {
                 let mut out = Vec::with_capacity(a.len().min(b.len()));
@@ -241,7 +241,7 @@ impl Container {
 
     /// How many members both have, without making the set of them.
     pub fn and_len(&self, other: &Container) -> usize {
-        use Container::*;
+        use Container::{Array, Bits};
         match (self, other) {
             (Array(a), Array(b)) => {
                 let mut n = 0;
@@ -259,7 +259,7 @@ impl Container {
 
     /// The members of either.
     pub fn or(&self, other: &Container) -> Container {
-        use Container::*;
+        use Container::Array;
         match (self, other) {
             (Array(a), Array(b)) if a.len() + b.len() <= ARRAY_MAX => {
                 let mut out = Vec::with_capacity(a.len() + b.len());
@@ -311,7 +311,7 @@ impl Container {
 
     /// This container's members that `other` lacks.
     pub fn and_not(&self, other: &Container) -> Container {
-        use Container::*;
+        use Container::{Array, Bits};
         match (self, other) {
             (Array(a), _) => Array(a.iter().copied().filter(|&x| !other.contains(x)).collect()),
             (Bits { words: a, .. }, Array(b)) => {
@@ -401,7 +401,7 @@ impl Codec for Container {
             }
             Container::Bits { words, .. } => {
                 out.push(1);
-                for w in words.iter() {
+                for w in words {
                     out.extend_from_slice(&w.to_le_bytes());
                 }
             }
@@ -774,7 +774,7 @@ fn split(n: u32) -> (u16, u16) {
 
 #[inline]
 fn join<S>(hi: u16, lo: u16) -> Doc<S> {
-    Doc::from_number((hi as u32) << 16 | lo as u32)
+    Doc::from_number(u32::from(hi) << 16 | u32::from(lo))
 }
 
 /// Visit the containers two sets both have, by high bits.
@@ -896,7 +896,7 @@ mod tests {
                 x ^= x << 13;
                 x ^= x >> 7;
                 x ^= x << 17;
-                (x % below as u64) as u32
+                (x % u64::from(below)) as u32
             })
             .collect()
     }

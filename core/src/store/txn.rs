@@ -717,7 +717,7 @@ where
     }
 }
 
-impl<'a, 'tx, K, M> Keyspace<'a, 'tx, K, M>
+impl<K, M> Keyspace<'_, '_, K, M>
 where
     K: OrderedCodec + Send + Sync + 'static,
     M: Merge,
@@ -1083,7 +1083,7 @@ fn materialize<M: Merge>(old: Option<&M::Value>, change: Change<M>) -> Option<Ch
 where
     M::Value: PartialEq,
 {
-    use Change::*;
+    use Change::{Modify, Insert, Replace, Delete};
     let new = match change {
         Modify(d) => {
             let mut v = old.cloned().unwrap_or_else(M::base);

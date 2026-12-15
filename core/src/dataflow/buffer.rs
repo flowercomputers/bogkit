@@ -244,7 +244,7 @@ impl<T: Ord + Send + 'static> Buffer for Bag<T> {
         other.sorted = 0;
     }
     fn consolidate(&mut self) {
-        Bag::consolidate(self)
+        Bag::consolidate(self);
     }
     fn scratch(&mut self, release: bool) -> usize {
         let release = release && self.rows.is_empty();
@@ -270,7 +270,7 @@ where
         BTreeMap::len(&self.inner)
     }
     fn clear(&mut self) {
-        BTreeMap::clear(&mut self.inner)
+        BTreeMap::clear(&mut self.inner);
     }
     #[inline]
     fn absorb(&mut self, other: &mut Self) {

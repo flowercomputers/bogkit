@@ -67,15 +67,15 @@ fn a_wide_fan_out_rebuilds_within_the_transaction_limit() {
     // a new version: every view is rebuilt from the table
     let db = open(&dir, 1).unwrap();
     db.read(|r| {
-        assert_eq!(r.narrow_count.get().unwrap(), Some(NARROW as i64));
+        assert_eq!(r.narrow_count.get().unwrap(), Some(i64::from(NARROW)));
         for bucket in [0, FAN_OUT - 1] {
-            assert_eq!(r.count.get(&bucket).unwrap(), Some(ROWS as i64));
-            assert_eq!(r.spread.count(&bucket).unwrap(), ROWS as i64);
+            assert_eq!(r.count.get(&bucket).unwrap(), Some(i64::from(ROWS)));
+            assert_eq!(r.spread.count(&bucket).unwrap(), i64::from(ROWS));
         }
         let first: Vec<_> = r.spread.members(&7).take(2).map(|v| v.unwrap()).collect();
         assert_eq!(first, [(0, 0), (1, 3)]);
     });
-    assert!(db.stats().tx_bytes == 0);
+    assert_eq!(db.stats().tx_bytes, 0);
     drop(db);
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -98,7 +98,7 @@ mod removed {
 
     impl Declare for Before {
         fn declare(b: &mut BeforeBuilder) {
-            b.by_name.define(&b.users.unique_key(|name| name.clone()));
+            b.by_name.define(&b.users.unique_key(std::clone::Clone::clone));
             b.note_count.define(&b.notes.count());
         }
     }
@@ -113,7 +113,7 @@ mod removed {
 
     impl Declare for After {
         fn declare(b: &mut AfterBuilder) {
-            b.by_name.define(&b.users.unique_key(|name| name.clone()));
+            b.by_name.define(&b.users.unique_key(std::clone::Clone::clone));
         }
     }
 }

@@ -15,7 +15,7 @@ impl<In: Clone + 'static> Emit<In> for Ident {
     type Emits = In;
     #[inline]
     fn emit<S: FnMut(Cow<In>, i64)>(&self, data: Cow<In>, diff: i64, sink: &mut S) {
-        sink(data, diff)
+        sink(data, diff);
     }
 }
 
@@ -42,7 +42,7 @@ where
         for batch in batches {
             for (data, diff) in batch.diffs() {
                 self.0.emit(Cow::Borrowed(data), diff, &mut |data, diff| {
-                    out.push(data.into_owned(), diff)
+                    out.push(data.into_owned(), diff);
                 });
             }
         }

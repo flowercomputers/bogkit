@@ -63,7 +63,7 @@ impl<S> Ord for Doc<S> {
 }
 impl<S> std::hash::Hash for Doc<S> {
     fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
-        self.0.hash(h)
+        self.0.hash(h);
     }
 }
 impl<S> std::fmt::Debug for Doc<S> {
@@ -84,7 +84,7 @@ impl<S> Layout for Doc<S> {
 }
 impl<S> Codec for Doc<S> {
     fn encode(&self, out: &mut Vec<u8>) {
-        self.0.encode(out)
+        self.0.encode(out);
     }
     fn decode(b: &mut &[u8]) -> Result<Self, DecodeError> {
         u32::decode(b).map(Doc::from_number)
@@ -95,7 +95,7 @@ impl<S> Codec for Doc<S> {
 }
 impl<S> OrderedCodec for Doc<S> {
     fn encode_ordered(&self, out: &mut Vec<u8>) {
-        self.0.encode_ordered(out)
+        self.0.encode_ordered(out);
     }
     fn decode_ordered(b: &mut &[u8]) -> Result<Self, DecodeError> {
         u32::decode_ordered(b).map(Doc::from_number)

@@ -84,8 +84,8 @@ fn bm25_ranks_and_boolean_matches() {
         // boolean AND
         assert_eq!(s.matching_all("blue coltrane").unwrap(), vec![blue_train]);
         assert_eq!(s.matching_all("blue jazz").unwrap(), vec![kind_of_blue]);
-        assert!(s.matching_all("blue nope").unwrap().is_empty());
-        assert!(s.matching_all("").unwrap().is_empty());
+        assert_eq!(s.matching_all("blue nope").unwrap(), [] as [bogkit::Id<Album>; 0]);
+        assert_eq!(s.matching_all("").unwrap(), [] as [bogkit::Id<Album>; 0]);
 
         // completion by document frequency, then alphabetically
         assert_eq!(
@@ -143,8 +143,8 @@ fn updates_and_removals_retract_cleanly() {
     db.read(|r| {
         assert_eq!(r.search.len().unwrap(), 0);
         assert_eq!(r.search.avg_len().unwrap(), 0.0);
-        assert!(r.search.search("coltrane", 5).unwrap().is_empty());
-        assert!(r.search.complete("", 5).unwrap().is_empty());
+        assert_eq!(r.search.search("coltrane", 5).unwrap(), [] as [(bogkit::Id<Album>, f64); 0]);
+        assert_eq!(r.search.complete("", 5).unwrap(), [] as [(std::string::String, usize); 0]);
         assert_eq!(r.search.doc_len(&blue_train).unwrap(), 0);
         assert!(r.term_docs.is_empty().unwrap());
     });
@@ -328,7 +328,7 @@ fn block_max_top_k_matches_brute_force() {
             want.sort_by(|(da, sa), (db, sb)| sb.total_cmp(sa).then_with(|| da.cmp(db)));
             for k in [1, 3, 10, 50, 300] {
                 let got = r.search.search(query, k).unwrap();
-                let want: Vec<(u64, f64)> = want.iter().take(k).cloned().collect();
+                let want: Vec<(u64, f64)> = want.iter().take(k).copied().collect();
                 assert_eq!(got.len(), want.len(), "{query} k={k}");
                 for ((gd, gs), (wd, ws)) in got.iter().zip(&want) {
                     assert_eq!(gd, wd, "{query} k={k}");

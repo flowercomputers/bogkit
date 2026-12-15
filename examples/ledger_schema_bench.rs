@@ -49,14 +49,14 @@ impl Declare for Ledger {
         b.transactions.foreign_key(&b.users, |t| t.from);
         b.transactions.foreign_key(&b.users, |t| t.to);
         b.mint.foreign_key(&b.users, |m| m.user);
-        b.money_supply.define(&b.mint.map(|m| m.amt as i128).sum());
+        b.money_supply.define(&b.mint.map(|m| i128::from(m.amt)).sum());
         let sent = b.transactions.key_by(|t| t.from);
         let received = b.transactions.key_by(|t| t.to);
         let minted = b.mint.key_by(|m| m.user);
         let balances = sent
-            .map(|t| -(t.amt as i128))
-            .concat(&received.map(|t| t.amt as i128))
-            .concat(&minted.map(|m| m.amt as i128))
+            .map(|t| -i128::from(t.amt))
+            .concat(&received.map(|t| i128::from(t.amt)))
+            .concat(&minted.map(|m| i128::from(m.amt)))
             .concat(&b.users.map(|_| 0i128))
             .sum();
         b.balances.define(&balances);
@@ -106,7 +106,7 @@ fn usage() -> (f64, i64) {
         getrusage(0, r.as_mut_ptr());
         r.assume_init()
     };
-    let secs = |t: &Timeval| t.sec as f64 + t.usec as f64 / 1e6;
+    let secs = |t: &Timeval| t.sec as f64 + f64::from(t.usec) / 1e6;
     (secs(&r.utime) + secs(&r.stime), r.rest[0])
 }
 
@@ -177,7 +177,7 @@ fn main() {
         transfers as f64 / secs,
         txs as f64 / secs,
         cpu * 1e6 / transfers as f64,
-        rss as f64 / (1 << 20) as f64,
+        rss as f64 / f64::from(1 << 20),
     );
     // sanity: the ledger balances
     let supply = db.read(|r| r.money_supply.get()).unwrap().unwrap_or(0);

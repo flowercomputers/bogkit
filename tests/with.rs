@@ -81,7 +81,7 @@ impl Model {
             }
         }
         for v in out.values_mut() {
-            v.sort();
+            v.sort_unstable();
         }
         out
     }

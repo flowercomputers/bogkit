@@ -1,6 +1,6 @@
 //! What the store knows of each keyspace: its types, erased, and the typed work done through them.
 
-use super::*;
+use super::{OrderedCodec, Merge, Codec, codec, EncodedBuilder, RunIndex, Any, Result, DecodeError, LayerTree, IndexKind, Trust, ResidentSize, Resident, resident_entry_bytes, Arc, btree_map, RangeBounds};
 
 /// The layout of a keyspace's rows: its key's, how its values merge,
 /// and its value's. See [`Layout`](codec::Layout).
@@ -133,7 +133,7 @@ where
         let (k, v) = its[w].next().expect("the winner has a head");
         if M::ADDITIVE {
             let mut sum = v.clone().expect("an additive keyspace holds amounts");
-            for it in its.iter_mut() {
+            for it in &mut its {
                 if let Some((_, amount)) = it.next_if(|(other, _)| *other == k) {
                     M::add(&mut sum, amount.as_ref().expect("an amount"));
                 }
@@ -145,7 +145,7 @@ where
             }
             continue;
         }
-        for it in its.iter_mut() {
+        for it in &mut its {
             it.next_if(|(other, _)| *other == k);
         }
         if drop_tombstones && v.is_none() {
@@ -324,7 +324,7 @@ where
         value.clear();
         if M::ADDITIVE {
             let mut sum = v.clone();
-            for it in its.iter_mut() {
+            for it in &mut its {
                 if let Some((_, amount)) = it.next_if(|(other, _)| *other == k)
                     && let (Some(sum), Some(amount)) = (&mut sum, amount)
                 {
@@ -338,7 +338,7 @@ where
                 M::encode_stored(sum, &mut value);
             }
         } else {
-            for it in its.iter_mut() {
+            for it in &mut its {
                 it.next_if(|(other, _)| *other == k);
             }
             // tombstones stay: older checkpoints below still hold the key

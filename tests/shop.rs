@@ -419,7 +419,7 @@ struct App {
 
 impl Declare for App {
     fn declare(b: &mut AppBuilder) {
-        b.name.reject(|n| n.is_empty());
+        b.name.reject(std::string::String::is_empty);
         // the outer schema builds on the nested view
         b.rich
             .define(&b.ledger.balances.filter(|_, &bal| bal >= 100));
@@ -631,7 +631,7 @@ fn a_group_view_scans_a_range_of_keys() {
             rows(&mut r.by_sensor.range_rev(1..=2)),
             vec![(2, 9, 1), (2, 3, 1), (1, 5, 1)]
         );
-        assert!(rows(&mut r.by_sensor.range(6..)).is_empty());
+        assert_eq!(rows(&mut r.by_sensor.range(6..)), [] as [(u8, i64, i64); 0]);
     });
     // inside a transaction, the range sees the transaction's own writes
     db.write(|tx| {
@@ -750,7 +750,7 @@ fn a_keyed_distinct_is_read_in_place_and_published_once() {
 
     // a second copy changes nothing visible; taking both away does
     db.write(|tx| tx.tags.add((1, "blues".into()), 1)).unwrap();
-    assert!(sub.try_recv().unwrap().unwrap().changes.is_empty());
+    assert_eq!(sub.try_recv().unwrap().unwrap().changes, [] as [(u64, std::string::String, i64); 0]);
     db.write(|tx| tx.tags.remove((1, "jazz".into()), 2))
         .unwrap();
     assert_eq!(

@@ -601,7 +601,7 @@ impl<T: OrderedCodec> OrderedCodec for crate::dataflow::state::Edge<T> {
 // bool: Ord is false < true, matching 0 < 1.
 impl Codec for bool {
     fn encode(&self, out: &mut Vec<u8>) {
-        out.push(*self as u8);
+        out.push(u8::from(*self));
     }
     fn decode(b: &mut &[u8]) -> Result<Self> {
         match take_u8(b)? {
@@ -616,7 +616,7 @@ impl Codec for bool {
 }
 impl OrderedCodec for bool {
     fn encode_ordered(&self, out: &mut Vec<u8>) {
-        Codec::encode(self, out)
+        Codec::encode(self, out);
     }
     fn decode_ordered(b: &mut &[u8]) -> Result<Self> {
         Codec::decode(b)
@@ -640,7 +640,7 @@ impl Codec for char {
 }
 impl OrderedCodec for char {
     fn encode_ordered(&self, out: &mut Vec<u8>) {
-        Codec::encode(self, out)
+        Codec::encode(self, out);
     }
     fn decode_ordered(b: &mut &[u8]) -> Result<Self> {
         Codec::decode(b)
@@ -696,7 +696,7 @@ impl_int_codec!(@common u8);
 // and a byte more for each zero, where a marker a byte would double it.
 impl OrderedCodec for u8 {
     fn encode_ordered(&self, out: &mut Vec<u8>) {
-        out.push(*self)
+        out.push(*self);
     }
     fn decode_ordered(b: &mut &[u8]) -> Result<Self> {
         take_u8(b)
@@ -705,7 +705,7 @@ impl OrderedCodec for u8 {
         1
     }
     fn encode_ordered_seq(seq: &[u8], out: &mut Vec<u8>) {
-        put_escaped(seq, out)
+        put_escaped(seq, out);
     }
     fn decode_ordered_seq(b: &mut &[u8], _: Trust) -> Result<Vec<u8>> {
         Ok(take_escaped(b)?.into_owned())
@@ -832,7 +832,7 @@ impl<T: Codec> Codec for Vec<T> {
 // see `OrderedCodec::encode_ordered_seq`.
 impl<T: OrderedCodec> OrderedCodec for Vec<T> {
     fn encode_ordered(&self, out: &mut Vec<u8>) {
-        T::encode_ordered_seq(self, out)
+        T::encode_ordered_seq(self, out);
     }
     fn decode_ordered(b: &mut &[u8]) -> Result<Self> {
         T::decode_ordered_seq(b, Trust::CHECKED)
@@ -1027,7 +1027,7 @@ impl<T: ResidentSize> ResidentSize for std::cmp::Reverse<T> {
 /// Stored as `T` is.
 impl<T: Codec> Codec for std::cmp::Reverse<T> {
     fn encode(&self, out: &mut Vec<u8>) {
-        self.0.encode(out)
+        self.0.encode(out);
     }
     fn decode(b: &mut &[u8]) -> Result<Self> {
         Self::decode_in(b, Trust::CHECKED)

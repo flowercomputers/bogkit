@@ -101,7 +101,7 @@ where
             read_group(&self.parent, tx, k, When::New, self.take, &mut self.vals)?;
             let new = (!self.vals.is_empty()).then(|| (self.logic)(k, &self.vals));
             let mut ks = tx.keyspace(self.output);
-            let old = ks.get(k)?.map(|o| o.into_owned());
+            let old = ks.get(k)?.map(std::borrow::Cow::into_owned);
             let change = match (old, new) {
                 (None, None) => continue,
                 (Some(o), Some(n)) if o == n => continue,

@@ -1,6 +1,6 @@
 //! [`Unique`]: at most one row per key, as an operator.
 
-use super::*;
+use super::{State, Debug, WriteTx, Result, When, Rejected, Change, Nary, DeclareKeyspace};
 use crate::stream::prelude::*;
 
 /// Keeps each key's one row in `output`, refusing the transaction when a
@@ -69,7 +69,7 @@ where
                 }
             };
             let mut ks = tx.keyspace(self.output);
-            let old = ks.get(k)?.map(|o| o.into_owned());
+            let old = ks.get(k)?.map(std::borrow::Cow::into_owned);
             let Some(change) = Change::between(old, new) else {
                 continue;
             };

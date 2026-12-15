@@ -178,7 +178,7 @@ impl<K: Data, V: Data> State for DynKeyed<K, V> {
     type Delta = Register<K, Mergeless<V>>;
 
     fn rows(delta: &Self::Delta, f: &mut dyn FnMut(&K, &V, Delta)) {
-        register_rows(delta, f)
+        register_rows(delta, f);
     }
 
     fn group(
@@ -195,7 +195,7 @@ impl<K: Data, V: Data> State for DynKeyed<K, V> {
     }
 
     fn total(&self, tx: &mut WriteTx, key: &K, when: When) -> Result<Delta> {
-        Ok(self.0.get(tx, key, when)?.is_some() as Delta)
+        Ok(Delta::from(self.0.get(tx, key, when)?.is_some()))
     }
 }
 
@@ -205,6 +205,6 @@ impl<K: Data, V: Data> KeyedState for DynKeyed<K, V> {
     }
 
     fn changes(delta: &Self::Delta, f: &mut dyn FnMut(&K, Option<&V>, Option<&V>)) {
-        register_changes(delta, f)
+        register_changes(delta, f);
     }
 }

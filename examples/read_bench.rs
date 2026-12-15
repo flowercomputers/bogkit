@@ -46,7 +46,7 @@ fn main() {
     // that the cold cache is still large enough to be sharded
     let rows: u32 = if mode == "cold" { 8_000_000 } else { 1_000_000 };
     let cache = if mode == "cold" { 16 << 20 } else { 256 << 20 };
-    let keys = if mode == "hot" { 1000 } else { rows as u64 };
+    let keys = if mode == "hot" { 1000 } else { u64::from(rows) };
 
     let dir = std::env::temp_dir().join(format!("bogkit-read-bench-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -55,7 +55,7 @@ fn main() {
         .build()
         .unwrap();
     for chunk in (0..rows).collect::<Vec<_>>().chunks(50_000) {
-        db.write(|tx| tx.rows.extend(chunk.iter().map(|&i| (i, i as u64))))
+        db.write(|tx| tx.rows.extend(chunk.iter().map(|&i| (i, u64::from(i)))))
             .unwrap();
     }
     db.checkpoint().unwrap();
@@ -72,7 +72,7 @@ fn main() {
                         x ^= x >> 7;
                         x ^= x << 17;
                         let k = (x % keys) as u32;
-                        assert_eq!(r.rows.get(&k).unwrap(), Some(k as u64));
+                        assert_eq!(r.rows.get(&k).unwrap(), Some(u64::from(k)));
                     }
                     done += 1000;
                 }

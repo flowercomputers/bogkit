@@ -71,7 +71,7 @@ impl<N: Nary> Unary for N {
         N::keyspaces(self)
     }
     fn fingerprint(&self, fp: &mut Fingerprint) {
-        N::fingerprint(self, fp)
+        N::fingerprint(self, fp);
     }
     fn scratch(&mut self, release: bool) -> usize {
         N::scratch(self, release)

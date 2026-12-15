@@ -26,7 +26,7 @@ pub trait Merge: 'static {
     where
         Self::Value: Codec,
     {
-        value.encode(out)
+        value.encode(out);
     }
     /// The value `stored` is the whole encoding of, [trusted](Trust)
     /// as far as the caller can vouch for the bytes.
@@ -127,9 +127,9 @@ impl Merge for () {
     type Diff = ();
     type Value = ();
     fn base() -> Self::Value {}
-    fn merge<'a>(_: &mut Self::Value, _: impl Iterator<Item = Cow<'a, Self::Diff>>) {}
-    fn combine<'a>(_: &mut Self::Diff, _: impl Iterator<Item = Cow<'a, Self::Diff>>) {}
-    fn scale(_: &mut Self::Diff, _: Delta) {}
+    fn merge<'a>((): &mut Self::Value, _: impl Iterator<Item = Cow<'a, Self::Diff>>) {}
+    fn combine<'a>((): &mut Self::Diff, _: impl Iterator<Item = Cow<'a, Self::Diff>>) {}
+    fn scale((): &mut Self::Diff, _: Delta) {}
     fn kind(l: &mut LayoutHash) {
         l.atom("unit");
     }
@@ -247,7 +247,7 @@ impl<M: Merge> Merge for Sparse<M> {
     #[inline]
     fn scale(d: &mut Self::Diff, n: Delta) {
         if let Some(d) = d {
-            M::scale(d, n)
+            M::scale(d, n);
         }
     }
     fn kind(l: &mut LayoutHash) {
@@ -298,7 +298,7 @@ pub enum Change<M: Merge> {
 }
 impl<M: Merge> Clone for Change<M> {
     fn clone(&self) -> Self {
-        use Change::*;
+        use Change::{Insert, Delete, Replace, Modify};
         match self {
             Insert(v) => Insert(v.clone()),
             Delete(v) => Delete(v.clone()),
@@ -339,22 +339,22 @@ impl<M: Merge> Change<M> {
         }
     }
     pub fn compose(self, next: Self) -> Option<Self> {
-        use Change::*;
+        use Change::{Insert, Delete, Replace, Modify};
         Some(match (self, next) {
             (Insert(_), Delete(_)) => return None,
-            (Insert(_), Insert(b)) | (Insert(_), Replace(_, b)) => Insert(b),
+            (Insert(_), Insert(b) | Replace(_, b)) => Insert(b),
             (Insert(mut a), Modify(d)) => {
                 M::merge(&mut a, std::iter::once(Cow::Owned(d)));
                 Insert(a)
             }
-            (Delete(o), Insert(b)) | (Delete(o), Replace(_, b)) => Replace(o, b),
+            (Delete(o), Insert(b) | Replace(_, b)) => Replace(o, b),
             (Delete(o), Delete(_)) => Delete(o),
             (Delete(o), Modify(d)) => {
                 let mut v = M::base();
                 M::merge(&mut v, std::iter::once(Cow::Owned(d)));
                 Replace(o, v)
             }
-            (Replace(o, _), Insert(b)) | (Replace(o, _), Replace(_, b)) => Replace(o, b),
+            (Replace(o, _), Insert(b) | Replace(_, b)) => Replace(o, b),
             (Replace(o, _), Delete(_)) => Delete(o),
             (Replace(o, mut a), Modify(d)) => {
                 M::merge(&mut a, std::iter::once(Cow::Owned(d)));

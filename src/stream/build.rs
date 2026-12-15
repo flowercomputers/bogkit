@@ -61,9 +61,7 @@ impl Build {
         fp.write_str(name);
         let raw = fp.finish();
         if let Some(other) = self.names.insert(raw, name.to_string()) {
-            if other == name {
-                panic!("keyspace {name:?} is declared twice");
-            }
+            assert!(other != name, "keyspace {name:?} is declared twice");
             panic!("keyspaces {other:?} and {name:?} hash alike; rename one");
         }
         KeyspaceId::new(raw)

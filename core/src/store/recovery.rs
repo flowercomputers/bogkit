@@ -1,6 +1,6 @@
 //! Opening an existing directory: loading tables and replaying the WAL.
 
-use super::*;
+use super::{Path, Manifest, Result, Set, IoContext, fs, RangeBounds, MANIFEST_TMP, Map, Any, Error, FrameError, KeyspaceDecl, BTreeSet, Arc, Table, EncodedBuilder, RunIndex, WAL_MAGIC, FORMAT, parse_frame, parse_section};
 
 /// Delete WAL segments and checkpoints the manifest does not name, and any
 /// half-written manifest. A crash between creating a file and naming it,
@@ -121,7 +121,7 @@ pub(super) fn replay(
         if bytes[..at] != WAL_MAGIC {
             if bytes[..6] == WAL_MAGIC[..6] {
                 return Err(Error::Format {
-                    found: u16::from_le_bytes([bytes[6], bytes[7]]) as u32,
+                    found: u32::from(u16::from_le_bytes([bytes[6], bytes[7]])),
                     supported: FORMAT,
                 });
             }

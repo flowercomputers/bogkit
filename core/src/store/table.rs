@@ -360,7 +360,7 @@ impl TableBuilder {
             .ctx("writing table", &self.path)?;
         let len = frame.len() as u32 + 4;
         self.frames.push((ks, name.to_string(), self.offset, len));
-        self.offset += len as u64;
+        self.offset += u64::from(len);
         Ok(())
     }
 
@@ -380,7 +380,7 @@ impl TableBuilder {
         let stored = if packed { &self.packed } else { &self.block };
         self.out
             .write_all(stored)
-            .and_then(|_| self.out.write_all(&checksum(stored).to_le_bytes()))
+            .and_then(|()| self.out.write_all(&checksum(stored).to_le_bytes()))
             .ctx("writing table", &self.path)?;
         let len = stored.len() as u32 + 4;
         assert!(len < PACKED, "a block of 2 GiB");
@@ -388,7 +388,7 @@ impl TableBuilder {
             .index
             .last_mut()
             .expect("a block belongs to a keyspace");
-        run.totals.block_bytes += len as u64;
+        run.totals.block_bytes += u64::from(len);
         run.blocks.push(BlockHandle {
             offset: self.offset,
             bits: len | if packed { PACKED } else { 0 },
@@ -396,7 +396,7 @@ impl TableBuilder {
             sep: sep.into(),
         });
         self.blocks += 1;
-        self.offset += len as u64;
+        self.offset += u64::from(len);
         self.block.clear();
         let (_, run) = self.index.last().expect("a block belongs to a keyspace");
         if run.blocks.len() % FILTER_BLOCKS == 0 {
@@ -454,15 +454,15 @@ impl TableBuilder {
             varint::put(&mut index, run.blocks.len() as u64);
             for b in &run.blocks {
                 varint::put(&mut index, b.offset - end);
-                varint::put(&mut index, (b.len() as u64) << 1 | b.packed() as u64);
+                varint::put(&mut index, u64::from(b.len()) << 1 | u64::from(b.packed()));
                 varint::put(&mut index, b.sep.len() as u64);
                 index.extend(&b.sep);
-                end = b.offset + b.len() as u64;
+                end = b.offset + u64::from(b.len());
             }
             varint::put(&mut index, run.filters.len() as u64);
             for f in &run.filters {
                 varint::put(&mut index, f.offset);
-                varint::put(&mut index, f.len as u64);
+                varint::put(&mut index, u64::from(f.len));
             }
         }
         varint::put(&mut index, self.frames.len() as u64);
@@ -471,7 +471,7 @@ impl TableBuilder {
             varint::put(&mut index, name.len() as u64);
             index.extend(name.as_bytes());
             varint::put(&mut index, *offset);
-            varint::put(&mut index, *len as u64);
+            varint::put(&mut index, u64::from(*len));
         }
         let mut footer = Vec::with_capacity(FOOTER);
         footer.extend(self.offset.to_le_bytes());
@@ -486,7 +486,7 @@ impl TableBuilder {
         let file = self
             .out
             .into_inner()
-            .map_err(|e| e.into_error())
+            .map_err(std::io::IntoInnerError::into_error)
             .ctx("writing table", &path)?;
         file.sync_all().ctx("syncing table", &path)
     }
@@ -672,7 +672,7 @@ impl Table {
         }
         if &head != MAGIC {
             return Err(Error::Format {
-                found: u16::from_le_bytes([head[6], head[7]]) as u32,
+                found: u32::from(u16::from_le_bytes([head[6], head[7]])),
                 supported: FORMAT,
             });
         }
@@ -740,9 +740,9 @@ impl Table {
                 if blocks.last().is_some_and(|b| b.sep >= sep) {
                     return Err(corrupt(index_at, "blocks out of order"));
                 }
-                totals.block_bytes += len as u64;
+                totals.block_bytes += u64::from(len);
                 if !packed {
-                    plain_bytes += len as u64;
+                    plain_bytes += u64::from(len);
                 }
                 blocks.push(BlockHandle {
                     offset,
@@ -886,7 +886,7 @@ impl Table {
             n % READ_SAMPLE == 0
         });
         if due {
-            self.reads.fetch_add(READ_SAMPLE as u64, Relaxed);
+            self.reads.fetch_add(u64::from(READ_SAMPLE), Relaxed);
         }
     }
 

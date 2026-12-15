@@ -536,7 +536,7 @@ impl<K: Data, V: Data> KeyedOrigin<K, V> {
 }
 
 mod sealed {
-    use super::*;
+    use super::{Shared, Arc, NodeRef, Bag, Data, KeyedOrigin};
 
     pub trait FeedInner<T> {
         fn build(&self) -> &Shared;

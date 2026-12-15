@@ -372,7 +372,7 @@ where
     type Emits = In;
     #[inline]
     fn emit<S: FnMut(Cow<In>, i64)>(&self, data: Cow<In>, diff: i64, sink: &mut S) {
-        sink(data, diff.checked_neg().expect("negate overflowed"))
+        sink(data, diff.checked_neg().expect("negate overflowed"));
     }
 }
 

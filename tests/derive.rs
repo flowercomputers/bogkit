@@ -57,7 +57,7 @@ fn roundtrip<T: Codec + OrderedCodec + PartialEq + std::fmt::Debug>(value: &T) {
     assert_eq!(buf.len(), value.encode_ordered_size());
     let mut input = buf.as_slice();
     assert_eq!(&T::decode_ordered(&mut input).unwrap(), value);
-    assert!(input.is_empty());
+    assert_eq!(input, []);
 }
 
 /// Fields named like the generated code's own bindings (the buffers

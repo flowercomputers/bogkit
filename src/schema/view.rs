@@ -408,7 +408,7 @@ pub struct ValueSlot<V: Data> {
 impl<V: Data> ValueSlot<V> {
     /// Define the view as `from`'s one value.
     pub fn define(&self, from: &impl KeyedFeed<(), V>) {
-        self.map.define(from)
+        self.map.define(from);
     }
 }
 

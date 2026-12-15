@@ -223,7 +223,7 @@ where
     type Delta = Register<K, M>;
 
     fn rows(delta: &Register<K, M>, f: &mut dyn FnMut(&K, &M::Value, Delta)) {
-        register_rows(delta, f)
+        register_rows(delta, f);
     }
 
     fn group(
@@ -268,7 +268,7 @@ where
         delta: &Register<K, M>,
         f: &mut dyn FnMut(&K, Option<&M::Value>, Option<&M::Value>),
     ) {
-        register_changes(delta, f)
+        register_changes(delta, f);
     }
 }
 
@@ -533,7 +533,7 @@ where
     type Delta = Register<S::Key, Mergeless<W>>;
 
     fn rows(delta: &Self::Delta, f: &mut dyn FnMut(&S::Key, &W, Delta)) {
-        register_rows(delta, f)
+        register_rows(delta, f);
     }
 
     fn group(
@@ -567,7 +567,7 @@ where
     }
 
     fn changes(delta: &Self::Delta, f: &mut dyn FnMut(&S::Key, Option<&W>, Option<&W>)) {
-        register_changes(delta, f)
+        register_changes(delta, f);
     }
 }
 

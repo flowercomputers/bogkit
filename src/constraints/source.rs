@@ -1,7 +1,7 @@
 //! Constraints on source heads: `reject` and `check` at write time,
 //! `foreign_key` as dataflow, `unique_key` as an index the table checks.
 
-use super::*;
+use super::{TableHead, Data, Rejected, Result, Error, Debug, Keyed, KeyspaceId, Mergeless, DeclareKeyspace, Alt, PhantomData, GroupedFeed, EventsHead, SetHead, CellHead, MultisetHead, Arc, Reject};
 
 /// Constraint methods every source head shares.
 macro_rules! head_constraints {
@@ -76,7 +76,7 @@ impl<K: Data, V: Data> TableHead<K, V> {
         PK: Data + Debug,
         PV: Data,
     {
-        foreign_key(&self.name, &self.values().map(key), parent)
+        foreign_key(&self.name, &self.values().map(key), parent);
     }
 }
 
@@ -93,7 +93,7 @@ impl<V: Data> EventsHead<V> {
         PK: Data + Debug,
         PV: Data,
     {
-        foreign_key(&self.name, &self.values().map(key), parent)
+        foreign_key(&self.name, &self.values().map(key), parent);
     }
 }
 

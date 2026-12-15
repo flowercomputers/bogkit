@@ -17,7 +17,7 @@
 
 use std::time::{Duration, Instant};
 
-use super::*;
+use super::{Shared, PoisonError, Arc, Table, Relaxed, TableStats};
 
 /// How often the plan is remade while some table is not mapped.
 pub(super) const REPLAN_EVERY: Duration = Duration::from_secs(10);

@@ -1,6 +1,6 @@
 //! The maintenance thread: when work is due, and how commits wait for it.
 
-use super::*;
+use super::{Mutex, Condvar, Error, MutexGuard, PoisonError, Store, Result, Shared, thread, panic, AssertUnwindSafe, Relaxed};
 
 /// Coordination between commits and the maintenance thread.
 #[derive(Default)]

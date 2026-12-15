@@ -337,7 +337,7 @@ impl Bm25 {
     fn bound(&self, idf: f64, max_tf: u32, min_dl: u32, avg: f64) -> f64 {
         match max_tf {
             0 => 0.0,
-            tf => self.score(idf, tf as f64, min_dl as f64, avg),
+            tf => self.score(idf, f64::from(tf), f64::from(min_dl), avg),
         }
     }
 }
@@ -846,7 +846,7 @@ impl<'a, S: 'static, Tok: Tokenizer> TextRead<'a, S, Tok> {
                     .hits(id, Doc::from_number(FIRST), Doc::from_number(LAST))?
                     .into_iter()
                     .filter(|h| within.is_none_or(|w| w.contains(h.0)))
-                    .map(|(doc, tf, dl)| (doc, p.score(idf, tf as f64, dl as f64, q.avg)))
+                    .map(|(doc, tf, dl)| (doc, p.score(idf, f64::from(tf), f64::from(dl), q.avg)))
                     .collect();
                 scores = merge_scores(scores, these);
             }
@@ -978,7 +978,7 @@ impl<'a, S: 'static, Tok: Tokenizer> TextRead<'a, S, Tok> {
                     .hits(id, from, to)?
                     .into_iter()
                     .filter(|h| within.is_none_or(|w| w.contains(h.0)))
-                    .map(|(doc, tf, dl)| (doc, p.score(idf, tf as f64, dl as f64, q.avg)))
+                    .map(|(doc, tf, dl)| (doc, p.score(idf, f64::from(tf), f64::from(dl), q.avg)))
                     .collect();
                 scores = merge_scores(scores, these);
             }
@@ -987,9 +987,9 @@ impl<'a, S: 'static, Tok: Tokenizer> TextRead<'a, S, Tok> {
                 if essential[t] {
                     continue;
                 }
-                for (doc, s) in scores.iter_mut() {
+                for (doc, s) in &mut scores {
                     if let Some(&(_, tf, dl)) = self.hits(id, *doc, *doc)?.first() {
-                        *s += p.score(idf, tf as f64, dl as f64, q.avg);
+                        *s += p.score(idf, f64::from(tf), f64::from(dl), q.avg);
                     }
                 }
             }
@@ -1094,7 +1094,7 @@ impl<S: 'static> Scorer<S> for Bm25Scorer<'_, S> {
             if let Some((d, tf, dl)) = postings.head(doc)?
                 && d == doc
             {
-                s += self.p.score(*idf, tf as f64, dl as f64, self.avg);
+                s += self.p.score(*idf, f64::from(tf), f64::from(dl), self.avg);
             }
         }
         Ok(s as f32)

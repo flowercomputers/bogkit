@@ -60,6 +60,6 @@ where
     /// Multiplicity per key.
     pub fn count(&self) -> Keyed<K, Delta> {
         let unit: Grouped<K, (), _> = Rows::from_flow(self.flow.extend(MapVal(|_: &V| ())));
-        summed(&unit.flow, "count", |(n, _)| *n)
+        summed(&unit.flow, "count", |(n, ())| *n)
     }
 }

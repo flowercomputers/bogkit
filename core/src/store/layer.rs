@@ -1,6 +1,6 @@
 //! Committed data held in memory: layers of trees, and the version that names the current ones.
 
-use super::*;
+use super::{ResidentSize, BTreeMap, Arc, Any, LayerIndexes, Map, Table};
 
 /// Estimated bookkeeping a `BTreeMap` spends per entry beyond the key and
 /// value themselves.

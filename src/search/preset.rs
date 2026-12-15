@@ -132,7 +132,7 @@ impl<D: Send + Clone, Tok> Clone for SearchRead<'_, D, Tok> {
 }
 impl<D: Send + Clone, Tok> Copy for SearchRead<'_, D, Tok> {}
 
-impl<'a, D: Data, Tok: Tokenizer> SearchRead<'a, D, Tok> {
+impl<D: Data, Tok: Tokenizer> SearchRead<'_, D, Tok> {
     /// The documents of `hits`, in document order.
     fn documents<T>(&self, mut hits: Vec<(Doc<Space<D>>, T)>) -> Result<Vec<(D, T)>> {
         hits.sort_by_key(|h| h.0);
@@ -196,7 +196,7 @@ impl<'a, D: Data, Tok: Tokenizer> SearchRead<'a, D, Tok> {
     /// Documents containing every term of `query`.
     pub fn matching_all(&self, query: &str) -> Result<Vec<D>> {
         let hits = self.text.matching(query)?.iter().map(|d| (d, ())).collect();
-        Ok(self.documents(hits)?.into_iter().map(|(d, _)| d).collect())
+        Ok(self.documents(hits)?.into_iter().map(|(d, ())| d).collect())
     }
 
     /// The `k` best documents for `query` under default [`Bm25`]: any

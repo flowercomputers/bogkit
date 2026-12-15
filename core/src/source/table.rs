@@ -1,6 +1,6 @@
 //! [`Table`]: one value per key, last writer wins.
 
-use super::*;
+use super::{Value, KeyspaceId, Mergeless, Key, OpDag, TableNode, DbTx, Result, Change, Codec, Retention, Id};
 
 /// One value per key: upsert and delete, last writer wins.
 pub struct Table<K, V: Value>(KeyspaceId<K, Mergeless<V>>);
@@ -15,7 +15,7 @@ impl<K: Key, V: Value> Table<K, V> {
 
     /// The value of `key`, with this transaction's writes.
     pub fn get(&self, tx: &mut DbTx<'_>, key: &K) -> Result<Option<V>> {
-        Ok(tx.table(self.0).get(key)?.map(|v| v.into_owned()))
+        Ok(tx.table(self.0).get(key)?.map(std::borrow::Cow::into_owned))
     }
 
     /// Set `key` to `value`, replacing what was there.
@@ -26,7 +26,7 @@ impl<K: Key, V: Value> Table<K, V> {
     /// Delete `key`. Returns whether it was there.
     pub fn remove(&self, tx: &mut DbTx<'_>, key: &K) -> Result<bool> {
         let mut ks = tx.table(self.0);
-        let Some(old) = ks.get(key)?.map(|v| v.into_owned()) else {
+        let Some(old) = ks.get(key)?.map(std::borrow::Cow::into_owned) else {
             return Ok(false);
         };
         ks.absorb(key.clone(), Change::Delete(old))?;
@@ -36,7 +36,7 @@ impl<K: Key, V: Value> Table<K, V> {
     /// Change `key`'s value in place. Returns whether it was there.
     pub fn update(&self, tx: &mut DbTx<'_>, key: &K, f: impl FnOnce(&mut V)) -> Result<bool> {
         let mut ks = tx.table(self.0);
-        let Some(old) = ks.get(key)?.map(|v| v.into_owned()) else {
+        let Some(old) = ks.get(key)?.map(std::borrow::Cow::into_owned) else {
             return Ok(false);
         };
         let mut new = old.clone();

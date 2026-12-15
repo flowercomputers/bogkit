@@ -66,8 +66,8 @@ impl Filter {
 
     /// Whether every lookup stays inside the fingerprints.
     fn sound(&self) -> bool {
-        let reach = self.segment_count_length as u64 + 2 * self.segment_length as u64;
-        self.segment_length_mask as u64 == (self.segment_length as u64).wrapping_sub(1)
+        let reach = u64::from(self.segment_count_length) + 2 * u64::from(self.segment_length);
+        u64::from(self.segment_length_mask) == u64::from(self.segment_length).wrapping_sub(1)
             && self.segment_length.is_power_of_two()
             && reach <= self.fingerprints.len() as u64
     }
@@ -105,7 +105,7 @@ impl Filter {
         h ^= h >> 33;
         h = h.wrapping_mul(0xc4ce_b9fe_1a85_ec53);
         h ^= h >> 33;
-        let h0 = ((h as u128 * self.segment_count_length as u128) >> 64) as u32;
+        let h0 = ((u128::from(h) * u128::from(self.segment_count_length)) >> 64) as u32;
         let h1 = (h0 + self.segment_length) ^ ((h >> 18) as u32 & self.segment_length_mask);
         let h2 = (h0 + 2 * self.segment_length) ^ (h as u32 & self.segment_length_mask);
         let at = |i: u32| self.fingerprints[i as usize];

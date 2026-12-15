@@ -38,7 +38,7 @@ pub fn take(b: &[u8], end: usize, at: &mut usize) -> Option<u64> {
         }
         let byte = b[*at];
         *at += 1;
-        n |= ((byte & 0x7f) as u64) << shift;
+        n |= u64::from(byte & 0x7f) << shift;
         if byte < 0x80 {
             return Some(n);
         }

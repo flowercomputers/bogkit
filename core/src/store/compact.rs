@@ -1,6 +1,6 @@
 //! Compaction: merging checkpoint tables.
 
-use super::*;
+use super::{Shared, Result, PoisonError, MutexGuard, Relaxed, RangeBounds, Arc, Table, Range, Checkpoint, TableBuilder, BTreeSet, TableCursor, OrderedCodec, Error, EncodedBuilder, RunIndex, Version, fs, Aux, IndexKind, Path};
 
 impl Shared {
     /// Merge windows of adjacent tables until no more than `max_tables`

@@ -780,7 +780,7 @@ struct NaryNode<N>(N);
 
 impl<U: Unary> Node for UnaryNode<U> {
     fn fingerprint(&self, fp: &mut Fingerprint) {
-        self.0.fingerprint(fp)
+        self.0.fingerprint(fp);
     }
     fn scratch(&mut self, release: bool) -> usize {
         self.0.scratch(release)
@@ -792,13 +792,13 @@ impl<U: Unary> Node for UnaryNode<U> {
             tx,
             inputs[0].downcast_ref().unwrap(),
             out.downcast_mut().unwrap(),
-        )
+        );
     }
 }
 
 impl<B: Binary> Node for BinaryNode<B> {
     fn fingerprint(&self, fp: &mut Fingerprint) {
-        self.0.fingerprint(fp)
+        self.0.fingerprint(fp);
     }
     fn scratch(&mut self, release: bool) -> usize {
         self.0.scratch(release)
@@ -811,13 +811,13 @@ impl<B: Binary> Node for BinaryNode<B> {
             inputs[0].downcast_ref().unwrap(),
             inputs[1].downcast_ref().unwrap(),
             out.downcast_mut().unwrap(),
-        )
+        );
     }
 }
 
 impl<N: Nary> Node for NaryNode<N> {
     fn fingerprint(&self, fp: &mut Fingerprint) {
-        self.0.fingerprint(fp)
+        self.0.fingerprint(fp);
     }
     fn scratch(&mut self, release: bool) -> usize {
         self.0.scratch(release)
@@ -826,7 +826,7 @@ impl<N: Nary> Node for NaryNode<N> {
     fn eval(&mut self, tx: &mut WriteTx, inputs: &[&dyn Any], out: &mut dyn Any) {
         let typed_inputs: SmallVec<[&N::Takes; 8]> =
             inputs.iter().map(|i| i.downcast_ref().unwrap()).collect();
-        self.0.eval(tx, &typed_inputs, out.downcast_mut().unwrap())
+        self.0.eval(tx, &typed_inputs, out.downcast_mut().unwrap());
     }
 }
 

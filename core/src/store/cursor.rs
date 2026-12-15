@@ -516,7 +516,7 @@ where
         self.seek(key)?;
         let mut at = self.sources.iter().filter(|s| s.head_key() == Some(key));
         if !M::ADDITIVE {
-            return Ok(at.next().and_then(|s| s.peek_value()).flatten());
+            return Ok(at.next().and_then(Source::peek_value).flatten());
         }
         let mut sum: Option<M::Value> = None;
         for amount in at.filter_map(|s| s.peek_value().flatten()) {

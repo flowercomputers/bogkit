@@ -183,7 +183,7 @@ fn check(
     let mut df: BTreeMap<&str, f64> = BTreeMap::new();
     for t in of.values() {
         let mut seen: Vec<&str> = t.iter().map(String::as_str).collect();
-        seen.sort();
+        seen.sort_unstable();
         seen.dedup();
         for w in seen {
             *df.entry(w).or_insert(0.0) += 1.0;
@@ -240,7 +240,7 @@ fn check(
                     top_scored(within, text.scorer(q, p).unwrap(), k)
                         .unwrap()
                         .into_iter()
-                        .map(|(d, s)| (d, s as f64))
+                        .map(|(d, s)| (d, f64::from(s)))
                         .collect();
                 // docs of the filter without a term score nothing
                 let scored: Vec<_> = scored.into_iter().filter(|s| s.1 > 0.0).collect();

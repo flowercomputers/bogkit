@@ -32,15 +32,15 @@ mod wal;
 mod writer;
 
 pub use builder::*;
-use compact::*;
-use keyspace::*;
-use layer::*;
-use maintenance::*;
+use compact::{BuiltIndexes, RunIndexing};
+use keyspace::{KeyspaceDecl, keyspace_layout, replay_section, write_run, measure_tree, fold_trees, fold_into, add_encoded};
+use layer::{Resident, ENTRY_OVERHEAD, resident_entry_bytes, Version, Layer, LayerTree, INLINE_FOLD_LIMIT, fold_plan};
+use maintenance::Maintenance;
 pub use options::*;
-use recovery::*;
+use recovery::{Replayed, sweep_orphans, open_tables, replay};
 pub use snapshot::*;
-use wal::*;
-use writer::*;
+use wal::{Wal, new_segment, WAL_MAGIC, encode_section, FrameError, parse_frame, parse_section};
+use writer::{WriterGuard, StoreWriter, thread_tag};
 
 pub mod codec;
 pub mod cursor;
@@ -309,7 +309,7 @@ impl Shared {
     pub fn keyspace_totals(&self) -> Vec<KeyspaceTotals> {
         let version = self.current.load();
         let mut by_id: Map<u64, KeyspaceTotals> = Map::default();
-        for table in version.tables.iter() {
+        for table in &version.tables {
             for id in table.keyspaces() {
                 let decl = self.keyspaces.get(&id);
                 let entry = by_id.entry(id).or_insert(KeyspaceTotals {

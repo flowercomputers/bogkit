@@ -46,8 +46,8 @@ impl<T> Id<T> {
     /// If either half overflows its bits.
     pub fn minted(epoch: u64, seq: u32) -> Self {
         assert!(epoch < (1 << (64 - SEQ_BITS)), "epoch overflows Id layout");
-        assert!(seq as u64 <= SEQ_MASK, "sequence overflows Id layout");
-        Id::new((epoch << SEQ_BITS) | seq as u64)
+        assert!(u64::from(seq) <= SEQ_MASK, "sequence overflows Id layout");
+        Id::new((epoch << SEQ_BITS) | u64::from(seq))
     }
 
     pub const fn raw(self) -> u64 {
@@ -89,7 +89,7 @@ impl<T> Ord for Id<T> {
 }
 impl<T> Hash for Id<T> {
     fn hash<H: Hasher>(&self, state: &mut H) {
-        self.raw.hash(state)
+        self.raw.hash(state);
     }
 }
 impl<T> fmt::Debug for Id<T> {
@@ -121,7 +121,7 @@ impl<T> Layout for Id<T> {
 }
 impl<T> Codec for Id<T> {
     fn encode(&self, out: &mut Vec<u8>) {
-        self.raw.encode(out)
+        self.raw.encode(out);
     }
     fn decode(b: &mut &[u8]) -> codec::Result<Self> {
         u64::decode(b).map(Id::new)
@@ -132,7 +132,7 @@ impl<T> Codec for Id<T> {
 }
 impl<T> OrderedCodec for Id<T> {
     fn encode_ordered(&self, out: &mut Vec<u8>) {
-        self.raw.encode_ordered(out)
+        self.raw.encode_ordered(out);
     }
     fn decode_ordered(b: &mut &[u8]) -> codec::Result<Self> {
         u64::decode_ordered(b).map(Id::new)

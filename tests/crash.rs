@@ -48,7 +48,7 @@ struct Journal {
 
 impl Declare for Journal {
     fn declare(b: &mut JournalBuilder) {
-        b.mirror.define(&b.base.map_with(|k, _| *k * 2));
+        b.mirror.define(&b.base.map_with(|k, ()| *k * 2));
         b.count.define(&b.base.count());
     }
 }
@@ -94,10 +94,10 @@ fn main() {
     // a failure names its seed; BOGKIT_CRASH_SEED replays the kill timings
     let mut seed = match std::env::var("BOGKIT_CRASH_SEED") {
         Ok(seed) => seed.parse().expect("BOGKIT_CRASH_SEED is a u64"),
-        Err(_) => SystemTime::now()
+        Err(_) => u64::from(SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()
-            .subsec_nanos() as u64,
+            .subsec_nanos()),
     } | 1;
     eprintln!("seed {seed} (BOGKIT_CRASH_SEED={seed} to replay)");
     let mut prev_committed = 0u64;

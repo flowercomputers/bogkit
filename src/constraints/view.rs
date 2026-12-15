@@ -1,7 +1,7 @@
 //! Constraints on view slots: `reject` and `check` over the rows a
 //! transaction left in the view, after the graph ran.
 
-use super::*;
+use super::{SlotCore, Data, Result, Arc, Shared, Rejected, MapSlot, GroupSlot, OrderedSlot, ValueSlot};
 
 /// Constraints on view slots: post-graph `reject`/`check`.
 impl<K: Data, V: Data> SlotCore<K, V> {
@@ -22,7 +22,7 @@ impl<K: Data, V: Data> SlotCore<K, V> {
             } else {
                 Ok(())
             }
-        })
+        });
     }
 }
 
@@ -56,7 +56,7 @@ impl<K: Data, V: Data> GroupSlot<K, V> {
 impl<K: Data, V: Data> OrderedSlot<K, V> {
     /// See [`MapSlot::reject`].
     pub fn reject(&self, pred: impl Fn(&K, &V) -> bool + Send + 'static) {
-        self.map_core().reject(pred)
+        self.map_core().reject(pred);
     }
 
     /// See [`MapSlot::check`].
@@ -64,7 +64,7 @@ impl<K: Data, V: Data> OrderedSlot<K, V> {
     where
         E: std::error::Error + Send + Sync + 'static,
     {
-        self.map_core().check(f)
+        self.map_core().check(f);
     }
 }
 
@@ -72,7 +72,7 @@ impl<V: Data> ValueSlot<V> {
     /// Refuse any transaction that leaves a value for which `pred`
     /// holds.
     pub fn reject(&self, pred: impl Fn(&V) -> bool + Send + 'static) {
-        self.map.core.reject(move |_, v| pred(v))
+        self.map.core.reject(move |(), v| pred(v));
     }
 
     /// Like [`reject`](Self::reject), with `f`'s error.
@@ -80,6 +80,6 @@ impl<V: Data> ValueSlot<V> {
     where
         E: std::error::Error + Send + Sync + 'static,
     {
-        self.map.core.check(move |_, v| f(v))
+        self.map.core.check(move |(), v| f(v));
     }
 }

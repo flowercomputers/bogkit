@@ -1,7 +1,7 @@
 //! The index behind a table's `unique_key`: an alternate key no two rows
 //! may share, kept and checked by the table's write methods.
 
-use super::*;
+use super::{DbTx, Result, Data, Arc, KeyspaceId, Mergeless, PhantomData, Debug, Error, Rejected};
 
 /// An alternate key of a table: an index from it to the primary key,
 /// maintained in the table's own transaction and checked on every

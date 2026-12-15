@@ -10,7 +10,7 @@ use crate::{
     },
     store::codec::OrderedCodec,
     store::merge::Change,
-    store::merge::*,
+    store::merge::Merge,
     store::txn::{KeyspaceId, WriteTx},
 };
 

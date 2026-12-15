@@ -1,6 +1,6 @@
 //! [`Events`]: an append-only log keyed by minted ids, with retention.
 
-use super::*;
+use super::{Codec, Value, Key, KeyspaceId, Id, Mergeless, OpDag, TableNode, DbTx, Result, Change, WriteTx, Bound};
 
 /// An append-only log: each row gets a minted [`Id`], increasing across
 /// commits and within one. What is kept is set with
@@ -23,7 +23,7 @@ impl<V: Value> Events<V> {
     }
 
     pub fn get(&self, tx: &mut DbTx<'_>, id: Id<V>) -> Result<Option<V>> {
-        Ok(tx.table(self.0).get(&id)?.map(|v| v.into_owned()))
+        Ok(tx.table(self.0).get(&id)?.map(std::borrow::Cow::into_owned))
     }
 }
 

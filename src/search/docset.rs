@@ -152,7 +152,7 @@ impl<'a, S> AndAll<'a, S> {
     /// every doc there is, which this does not know.
     pub fn new(mut sets: Vec<Box<dyn DocSet<S> + 'a>>) -> Self {
         assert!(!sets.is_empty(), "an intersection of no sets");
-        sets.sort_by_key(|s| s.estimate());
+        sets.sort_by_key(DocSet::estimate);
         AndAll(sets)
     }
 }

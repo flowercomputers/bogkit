@@ -1,6 +1,6 @@
 //! Size limits, memory statistics and the durability policy.
 
-use super::*;
+use super::{Any, Write, Deref, RangeBounds, IoContext, Codec, OrderedCodec, ResidentSize, EncodedBuilder, RunIndex, Merge, Publish, DEFAULT_BLOCK_SIZE, DEFAULT_GRAPH_RETAIN, Result, Error, Instant};
 
 /// Size limits. Memory use is estimated with [`ResidentSize`].
 #[derive(Clone, Copy, Debug, PartialEq)]
