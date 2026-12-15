@@ -224,7 +224,7 @@ impl<S: 'static, T: Data> Collector<S> for TopBy<'_, S, T> {
 /// [`Column`]: super::Column
 /// [`SetIndex`]: super::SetIndex
 /// [`counts_in`]: super::SetIndexRead::counts_in
-/// [`top_in`]: super::SetIndexRead::top_in
+/// [`top_in`]: super::RankedSetIndexRead::top_in
 pub struct Facet<'a, S: 'static, T: Data> {
     column: ColumnCursor<'a, S, T>,
     counts: SeededMap<T, u64>,

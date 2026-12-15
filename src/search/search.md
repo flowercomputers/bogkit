@@ -45,7 +45,7 @@ that, with a function saying what to take from a row. There is one
 numbering however many indexes, and no index can disagree with it.
 
 ```rust
-use bogkit::{Declare, Id, Schema, Table, search::{collect, Column, Count, Docs, RangeIndex, SetIndex, TopBy}};
+use bogkit::{Declare, Id, Schema, Table, search::{collect, Column, Count, Docs, RangeIndex, RankedSetIndex, TopBy}};
 use bogkit::Codec;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Codec)]
@@ -67,7 +67,7 @@ struct Shop {
     #[view]
     docs: Docs<Albums, Id<Album>, Album>,
     #[view]
-    genre: SetIndex<Albums, String>,
+    genre: RankedSetIndex<Albums, String>,
     #[view]
     year: RangeIndex<Albums, u32>,
     #[view]
@@ -79,7 +79,7 @@ struct Shop {
 impl Declare for Shop {
     fn declare(b: &mut ShopBuilder) {
         b.docs.define(&b.albums);
-        b.genre.define_ranked(&*b.docs, |(_, a): &Row| a.genres.clone());
+        b.genre.define(&*b.docs, |(_, a): &Row| a.genres.clone());
         b.year.define(&*b.docs, |(_, a): &Row| [a.year]);
         b.price.define(&*b.docs, |(_, a): &Row| Some(a.price));
         b.title.define(&*b.docs, |(_, a): &Row| Some(a.title.clone()));
@@ -234,11 +234,10 @@ is smaller:
 - Set by set: [`counts_in`](crate::search::SetIndexRead::counts_in) intersects
   each value's set with the result and counts, without visiting a doc.
   Right when the result is large and the values few.
-  [`top_in`](crate::search::SetIndexRead::top_in) does the same for the `n`
+  [`top_in`](crate::search::RankedSetIndexRead::top_in) does the same for the `n`
   most common values of an index with many, trying values from the
   largest set down and stopping when no smaller one could place; it
-  needs the index defined with
-  [`define_ranked`](crate::search::SetSlot::define_ranked).
+  is a read of a [`RankedSetIndex`](crate::search::RankedSetIndex).
 - Doc by doc: the [`Facet`] collector reads a column for
   each doc that fits and tallies. Right when the result is small, and
   it shares the pass with the page and the count.
@@ -457,7 +456,7 @@ field of the parent.
 | part        | keeps                                                                                                              |
 | ----------- | ------------------------------------------------------------------------------------------------------------------ |
 | `Docs`      | key → doc, the keys as a column, the live docs as a bitmap, the freed numbers                                      |
-| `SetIndex`  | a bitmap chunk per value and 65536 docs; a size and chunk list per value; with `define_ranked`, the values by size |
+| `SetIndex`  | a bitmap chunk per value and 65536 docs; a size and chunk list per value; as a `RankedSetIndex`, the values by size |
 | `Column`    | a block per 1024 docs                                                                                              |
 | `TextIndex` | a posting per term and doc, a count per term, a length per doc                                                     |
 | `Link`      | the pairs; each child's parents as a column; each parent's children as a set index                                 |

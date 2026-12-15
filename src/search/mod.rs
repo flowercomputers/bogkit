@@ -34,7 +34,9 @@ mod index;
 pub use index::{Block, PostingBlocks};
 
 mod set;
-pub use set::{RangeIndex, SetIndex, SetIndexRead, SetSlot};
+pub use set::{
+    RangeIndex, RankedSetIndex, RankedSetIndexRead, RankedSetSlot, SetIndex, SetIndexRead, SetSlot,
+};
 
 pub(crate) mod preset;
 

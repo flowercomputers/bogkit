@@ -366,6 +366,14 @@ pub fn derive_schema(input: TokenStream) -> TokenStream {
             /// Write `changes`, as another database of this schema
             /// committed them, to the sources. Write-time checks do
             /// not run; the graph derives the views as for any write.
+            ///
+            /// The changes are taken on trust: each row is set to what
+            /// it became, whatever it holds here, and `changes.epoch()`
+            /// is not looked at. Apply each commit once and in order.
+            /// A channel that can repeat or drop one (a reconnecting
+            /// replica, say) must be put right by the caller, who has
+            /// the epoch to do it with: a multiset's changes are
+            /// counts, so one applied twice is counted twice.
             #vis fn apply(&mut self, changes: &#changes) -> #krate::Result<()> {
                 <#name as #sch::Schema>::apply(self, changes)
             }

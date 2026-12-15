@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use bogkit::{
     Codec, Declare, Id, Schema, Table,
-    search::{Bitmap, Column, Container, Doc, Docs, Link, RangeIndex, SetIndex},
+    search::{Bitmap, Column, Container, Doc, Docs, Link, RangeIndex, RankedSetIndex, SetIndex},
 };
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Codec)]
@@ -36,7 +36,7 @@ struct Catalog {
     #[view]
     people: Docs<Artists, Id<Artist>, Artist>,
     #[view]
-    genres: SetIndex<Albums, String>,
+    genres: RankedSetIndex<Albums, String>,
     #[view]
     years: RangeIndex<Albums, u32>,
     #[view]
@@ -56,7 +56,7 @@ impl Declare for Catalog {
         b.docs.define(&b.albums);
         b.people.define(&b.artists);
         b.genres
-            .define_ranked(&*b.docs, |(_, a): &(Id<Album>, Album)| a.genres.clone());
+            .define(&*b.docs, |(_, a): &(Id<Album>, Album)| a.genres.clone());
         b.years
             .define(&*b.docs, |(_, a): &(Id<Album>, Album)| [a.year]);
         b.year
@@ -461,14 +461,14 @@ struct Pile {
     #[view]
     item_docs: Docs<Items, u32, Vec<u32>>,
     #[view]
-    kind: SetIndex<Items, u32>,
+    kind: RankedSetIndex<Items, u32>,
 }
 
 impl Declare for Pile {
     fn declare(b: &mut PileBuilder) {
         b.item_docs.define(&b.items);
         b.kind
-            .define_ranked(&*b.item_docs, |(_, kinds): &Item| kinds.clone());
+            .define(&*b.item_docs, |(_, kinds): &Item| kinds.clone());
     }
 }
 

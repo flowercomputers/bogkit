@@ -307,18 +307,6 @@ impl<S: 'static, T: Data> SetSlot<S, T> {
         self.define_as(from, values, false)
     }
 
-    /// [`define`](Self::define), keeping the values by size too, for
-    /// [`SetIndexRead::top`] and [`SetIndexRead::top_in`].
-    pub fn define_ranked<R: Data, I>(
-        &self,
-        from: &impl KeyedFeed<Doc<S>, R>,
-        values: impl Fn(&R) -> I + Send + Sync + 'static,
-    ) where
-        I: IntoIterator<Item = T>,
-    {
-        self.define_as(from, values, true)
-    }
-
     fn define_as<R: Data, I>(
         &self,
         from: &impl KeyedFeed<Doc<S>, R>,
@@ -376,6 +364,69 @@ impl<S: 'static, T: Data> ViewDecl for SetIndex<S, T> {
 
     fn read<'a>(h: &'a Self::Handle, at: At<'a>) -> Self::Read<'a> {
         SetIndexRead::new(*h, at)
+    }
+}
+
+/// A [`SetIndex`] that keeps its values by size too: every read of a
+/// `SetIndex`, and the largest values, over all docs
+/// ([`top`](RankedSetIndexRead::top)) or among some
+/// ([`top_in`](RankedSetIndexRead::top_in)). Costs a row per value, and
+/// a write of it whenever a value's size changes.
+pub struct RankedSetIndex<S, T>(PhantomData<fn() -> (S, T)>);
+
+/// The keyspaces of a [`RankedSetIndex`].
+pub struct RankedAt<S: 'static, T: 'static> {
+    set: SetAt<S, T>,
+    /// `(u32::MAX - size, value)`.
+    top: KeyspaceId<(u32, T), ()>,
+}
+
+/// The builder slot of a [`RankedSetIndex`]: a [`SetSlot`] in all but
+/// what `define` keeps.
+pub struct RankedSetSlot<S: 'static, T: Data>(SetSlot<S, T>);
+
+impl<S: 'static, T: Data> RankedSetSlot<S, T> {
+    /// Index each doc under the values `values` gives for its row.
+    pub fn define<R: Data, I>(
+        &self,
+        from: &impl KeyedFeed<Doc<S>, R>,
+        values: impl Fn(&R) -> I + Send + Sync + 'static,
+    ) where
+        I: IntoIterator<Item = T>,
+    {
+        self.0.define_as(from, values, true)
+    }
+}
+
+impl<S: 'static, T: Data> Deref for RankedSetSlot<S, T> {
+    type Target = Grouped<T, Doc<S>>;
+    fn deref(&self) -> &Grouped<T, Doc<S>> {
+        &self.0
+    }
+}
+
+impl<S: 'static, T: Data> ViewDecl for RankedSetIndex<S, T> {
+    type Slot = RankedSetSlot<S, T>;
+    type Handle = RankedAt<S, T>;
+    type Read<'a> = RankedSetIndexRead<'a, S, T>;
+
+    fn open(name: Arc<str>, build: &Shared) -> Self::Slot {
+        RankedSetSlot(SetIndex::open(name, build))
+    }
+
+    fn finish(slot: Self::Slot) -> Self::Handle {
+        let set = SetIndex::finish(slot.0);
+        RankedAt {
+            set,
+            top: set.top.expect("a ranked slot defines its index ranked"),
+        }
+    }
+
+    fn read<'a>(h: &'a Self::Handle, at: At<'a>) -> Self::Read<'a> {
+        RankedSetIndexRead {
+            set: SetIndexRead::new(h.set, at),
+            top: h.top,
+        }
     }
 }
 
@@ -601,37 +652,6 @@ impl<'a, S: 'static, T: Data> SetIndexRead<'a, S, T> {
         Ok(n)
     }
 
-    fn ranked(&self) -> KeyspaceId<(u32, T), ()> {
-        self.h
-            .top
-            .expect("a SetIndex read by size is defined with `define_ranked`")
-    }
-
-    /// The `n` largest values with their sizes, largest first and by
-    /// value among equals.
-    ///
-    /// # Panics
-    ///
-    /// Unless the index was defined with
-    /// [`define_ranked`](SetSlot::define_ranked).
-    pub fn top(&self, n: usize) -> Result<Vec<(T, u64)>> {
-        let mut all = Vec::with_capacity(n);
-        if n == 0 {
-            return Ok(all);
-        }
-        scan(
-            self.at,
-            self.ranked(),
-            (Bound::Unbounded, Bound::Unbounded),
-            false,
-            |k, _| {
-                all.push((k.1.clone(), (u32::MAX - k.0) as u64));
-                all.len() < n
-            },
-        )?;
-        Ok(all)
-    }
-
     /// How many docs of `within` have `value`.
     pub fn count_in(&self, value: &T, within: &Bitmap<S>) -> Result<u64> {
         let Some(dir) = self.dir(value)? else {
@@ -670,17 +690,55 @@ impl<'a, S: 'static, T: Data> SetIndexRead<'a, S, T> {
         })?;
         Ok(all)
     }
+}
+
+/// The reads of a [`RankedSetIndex`]: those of a [`SetIndex`], and its
+/// values by size.
+pub struct RankedSetIndexRead<'a, S: 'static, T: 'static> {
+    set: SetIndexRead<'a, S, T>,
+    top: KeyspaceId<(u32, T), ()>,
+}
+
+impl<S, T> Clone for RankedSetIndexRead<'_, S, T> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+impl<S, T> Copy for RankedSetIndexRead<'_, S, T> {}
+
+impl<'a, S: 'static, T: 'static> Deref for RankedSetIndexRead<'a, S, T> {
+    type Target = SetIndexRead<'a, S, T>;
+    fn deref(&self) -> &Self::Target {
+        &self.set
+    }
+}
+
+impl<S: 'static, T: Data> RankedSetIndexRead<'_, S, T> {
+    /// The `n` largest values with their sizes, largest first and by
+    /// value among equals.
+    pub fn top(&self, n: usize) -> Result<Vec<(T, u64)>> {
+        let mut all = Vec::with_capacity(n);
+        if n == 0 {
+            return Ok(all);
+        }
+        scan(
+            self.set.at,
+            self.top,
+            (Bound::Unbounded, Bound::Unbounded),
+            false,
+            |k, _| {
+                all.push((k.1.clone(), (u32::MAX - k.0) as u64));
+                all.len() < n
+            },
+        )?;
+        Ok(all)
+    }
 
     /// The `n` values most common among the docs of `within`, with
     /// their counts there, most common first and by value among equals.
     /// Values are tried from the largest down, and the walk stops once
     /// no smaller value could displace one kept, so its cost follows
     /// the sizes of the leading values and not how many there are.
-    ///
-    /// # Panics
-    ///
-    /// Unless the index was defined with
-    /// [`define_ranked`](SetSlot::define_ranked).
     pub fn top_in(&self, n: usize, within: &Bitmap<S>) -> Result<Vec<(T, u64)>> {
         if n == 0 || within.is_empty() {
             return Ok(Vec::new());
@@ -693,8 +751,8 @@ impl<'a, S: 'static, T: Data> SetIndexRead<'a, S, T> {
         'walk: loop {
             page.clear();
             scan(
-                self.at,
-                self.ranked(),
+                self.set.at,
+                self.top,
                 (from, Bound::Unbounded),
                 false,
                 |k, _| {
