@@ -21,15 +21,34 @@ const ARRAY_MAX: usize = 4096;
 const WORDS: usize = 1024;
 
 /// The members of a set that share their high 16 bits, as their low 16.
-#[derive(Clone, Debug, PartialEq, Eq)]
+///
+/// The forms can be read but are made only here, which keeps an array
+/// ascending and a `len` equal to its words' count. Two containers are
+/// equal when they have the same members, whatever their forms: between
+/// 2048 and 4096 members a container may be in either.
+#[derive(Clone, Debug)]
 pub enum Container {
-    /// Ascending, at most 4096 of them.
+    /// Strictly ascending, at most 4096 of them.
+    #[non_exhaustive]
     Array(Vec<u16>),
-    Bits {
-        len: u32,
-        words: Box<[u64; WORDS]>,
-    },
+    #[non_exhaustive]
+    Bits { len: u32, words: Box<[u64; WORDS]> },
 }
+
+impl PartialEq for Container {
+    fn eq(&self, other: &Self) -> bool {
+        use Container::*;
+        match (self, other) {
+            (Array(a), Array(b)) => a == b,
+            (Bits { len: a, words: x }, Bits { len: b, words: y }) => a == b && x == y,
+            (Array(a), bits @ Bits { len, .. }) | (bits @ Bits { len, .. }, Array(a)) => {
+                a.len() == *len as usize && a.iter().all(|&x| bits.contains(x))
+            }
+        }
+    }
+}
+
+impl Eq for Container {}
 
 impl Default for Container {
     fn default() -> Self {
@@ -395,9 +414,13 @@ impl Codec for Container {
                 let n = u16::from_le_bytes(take(b, 2)?.try_into().expect("two")) as usize;
                 let bytes = take(b, n * 2)?;
                 let (members, _) = bytes.as_chunks::<2>();
-                Ok(Container::Array(
-                    members.iter().map(|c| u16::from_le_bytes(*c)).collect(),
-                ))
+                let members: Vec<u16> = members.iter().map(|c| u16::from_le_bytes(*c)).collect();
+                // lookups search the array, so one out of order would
+                // silently lose members
+                if n > ARRAY_MAX || !members.is_sorted_by(|a, b| a < b) {
+                    return Err(DecodeError::Malformed("container array"));
+                }
+                Ok(Container::Array(members))
             }
             1 => {
                 let bytes = take(b, WORDS * 8)?;
@@ -884,6 +907,48 @@ mod tests {
 
     fn plain(b: &Bitmap<S>) -> BTreeSet<u32> {
         b.iter().map(Doc::number).collect()
+    }
+
+    #[test]
+    fn containers_are_equal_by_members_and_decode_only_what_is_encoded() {
+        // 3000 members: bits once grown past the line and cut back, an
+        // array when built up
+        let mut cut = Container::default();
+        for x in 0..5000u16 {
+            cut.insert(x);
+        }
+        for x in 3000..5000u16 {
+            cut.remove(x);
+        }
+        let mut built = Container::default();
+        for x in 0..3000u16 {
+            built.insert(x);
+        }
+        assert!(matches!(cut, Container::Bits { .. }));
+        assert!(matches!(built, Container::Array(..)));
+        assert_eq!(cut, built);
+        assert_eq!(built, cut);
+        built.remove(7);
+        assert_ne!(cut, built);
+        built.insert(4000);
+        assert_ne!(cut, built, "as many members, not the same ones");
+
+        let bytes = |members: &[u16]| {
+            let mut out = vec![0];
+            out.extend_from_slice(&(members.len() as u16).to_le_bytes());
+            members
+                .iter()
+                .for_each(|x| out.extend_from_slice(&x.to_le_bytes()));
+            out
+        };
+        let decode = |b: Vec<u8>| Container::decode(&mut &b[..]);
+        assert_eq!(decode(bytes(&[1, 5, 9])).unwrap().to_vec(), [1, 5, 9]);
+        for bad in [&[5u16, 1][..], &[1, 1], &(0..=4096).collect::<Vec<u16>>()] {
+            assert!(matches!(
+                decode(bytes(bad)),
+                Err(DecodeError::Malformed("container array"))
+            ));
+        }
     }
 
     #[test]

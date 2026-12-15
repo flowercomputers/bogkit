@@ -23,6 +23,8 @@ pub enum DecodeError {
     MissingTerminator,
     /// `decode_all` finished the value with bytes still left over.
     TrailingBytes { remaining: usize },
+    /// The bytes parse, but not to a value the type's encoder writes.
+    Malformed(&'static str),
 }
 
 impl fmt::Display for DecodeError {
@@ -36,6 +38,7 @@ impl fmt::Display for DecodeError {
             Self::TrailingBytes { remaining } => {
                 write!(f, "{remaining} trailing byte(s) after value")
             }
+            Self::Malformed(what) => write!(f, "malformed {what}"),
         }
     }
 }
